@@ -37,7 +37,7 @@ Key contributions of the thesis:
 - **[Thesis Overview](THESIS_OVERVIEW.md)** *(this document)* — Academic metadata, abstract, and full PDF link.
 - **[Dataset & Feature Engineering](THESIS_DATASET_AND_FEATURES.md)** — 20-year California study area, data merging, EDA figures, and the 18-feature schema.
 - **[Model Benchmark & Explainability](THESIS_MODEL_BENCHMARK.md)** — 8-model quantitative comparison, ROC/PR curves, confusion matrices, and SHAP analysis.
-- **[Full Thesis PDF](thesis/thesis-wildfire-prediction-2026.pdf)** — Complete 70-page B.Sc. thesis manuscript.
+- **[Full Thesis PDF](thesis/thesis-wildfire-prediction-2026.pdf)** — Complete B.Sc. thesis manuscript.
 
 ---
 

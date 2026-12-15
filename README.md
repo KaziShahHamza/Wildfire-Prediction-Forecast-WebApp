@@ -8,10 +8,10 @@ Multi-source historical datasets spanning **2002–2021** across California (met
 
 ## Thesis Paper & Research Documentation
 
-- **Full Thesis PDF (70 pages):** [`docs/thesis/thesis-wildfire-prediction-2026.pdf`](docs/thesis/thesis-wildfire-prediction-2026.pdf)
-- **Thesis Overview & Citation:** [`docs/THESIS_OVERVIEW.md`](docs/THESIS_OVERVIEW.md) *(Kazi Shah Hamza & Aisha Azad Aspiya, B.Sc. in CSE, SMUCT, Feb 2026)*
-- **Dataset, Merging & 18 Features:** [`docs/THESIS_DATASET_AND_FEATURES.md`](docs/THESIS_DATASET_AND_FEATURES.md) *(20-year California study, EDA figures, and 18-feature schema)*
-- **8-Model Benchmark & SHAP:** [`docs/THESIS_MODEL_BENCHMARK.md`](docs/THESIS_MODEL_BENCHMARK.md) *(XGBoost vs LightGBM, Random Forest, CatBoost, MLP, LR, DT, SVM)*
+- **Full Thesis PDF:** [`RESEARCH/thesis/thesis-wildfire-prediction-2026.pdf`](RESEARCH/thesis/thesis-wildfire-prediction-2026.pdf)
+- **Thesis Overview & Citation:** [`RESEARCH/THESIS_OVERVIEW.md`](RESEARCH/THESIS_OVERVIEW.md) *(Kazi Shah Hamza & Aisha Azad Aspiya, B.Sc. in CSE, SMUCT, Feb 2026)*
+- **Dataset, Merging & 18 Features:** [`RESEARCH/THESIS_DATASET_AND_FEATURES.md`](RESEARCH/THESIS_DATASET_AND_FEATURES.md) *(20-year California study, EDA figures, and 18-feature schema)*
+- **8-Model Benchmark & SHAP:** [`RESEARCH/THESIS_MODEL_BENCHMARK.md`](RESEARCH/THESIS_MODEL_BENCHMARK.md) *(XGBoost vs LightGBM, Random Forest, CatBoost, MLP, LR, DT, SVM)*
 
 ---
 
