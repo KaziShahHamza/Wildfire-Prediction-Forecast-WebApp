@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from services.explain import build_shap_bar_option, explain_prediction
 from services.features import build_feature_timeseries
 from services.fire import fetch_fire_activity
 from services.locations import (
@@ -139,9 +140,11 @@ with st.spinner("Fetching weather, MODIS satellite indices, and FIRMS active fir
         ts_df["MARGIN_PERCENT"] = ts_df["MARGIN"].apply(lambda x: fmt_pct(x, 1))
 
         forecast_df = ts_df[ts_df["PERIOD"] == "Forecast"].reset_index(drop=True)
-        peak_prob = float(forecast_df["PROB"].max()) if not forecast_df.empty else 0.0
+        peak_idx = int(forecast_df["PROB"].idxmax()) if not forecast_df.empty else 0
+        peak_row = forecast_df.iloc[peak_idx] if not forecast_df.empty else ts_df.iloc[-1]
+        peak_prob = float(peak_row["PROB"])
         risk = classify_risk(peak_prob)
-        latest_row = forecast_df.iloc[0] if not forecast_df.empty else ts_df.iloc[-1]
+        shap_info = explain_prediction(peak_row.to_dict(), top_n=8)
 
         location_results.append(
             {
@@ -151,7 +154,9 @@ with st.spinner("Fetching weather, MODIS satellite indices, and FIRMS active fir
                 "modis": modis,
                 "fire_info": fire_info,
                 "peak_prob": peak_prob,
+                "peak_date": str(peak_row["DATE"]),
                 "risk": risk,
+                "shap_info": shap_info,
             }
         )
         map_rows.append(
@@ -164,8 +169,8 @@ with st.spinner("Fetching weather, MODIS satellite indices, and FIRMS active fir
                 "color": risk["rgba"],
                 "radius": int(14000 + peak_prob * 26000),
                 "fire_last_7": fire_count,
-                "ndvi": round(float(latest_row["NDVI"]), 2),
-                "lst_c": round(float(latest_row["LST_C"]), 1),
+                "ndvi": round(float(peak_row["NDVI"]), 2),
+                "lst_c": round(float(peak_row["LST_C"]), 1),
             }
         )
 
@@ -253,6 +258,21 @@ for idx, result in enumerate(location_results):
                 height=260,
                 key=f"trend_{idx}_{loc.name}",
                 alt=f"10-day wildfire probability trend for {loc.name} showing 7 historical days and 3 forecast days",
+            )
+
+            # Per-region SHAP feature driver breakdown
+            shap_info = result["shap_info"]
+            top_drivers = shap_info["top_drivers"]
+            shap_option, _ = build_shap_bar_option(top_drivers)
+            st.markdown(f"**Top risk drivers ({result['peak_date']})**")
+            st.echarts_chart(
+                shap_option,
+                height=60 + 28 * len(top_drivers),
+                key=f"shap_{idx}_{loc.name}",
+                alt=(
+                    f"Top {len(top_drivers)} SHAP feature drivers for {loc.name} on "
+                    f"{result['peak_date']} showing factors increasing or reducing wildfire risk"
+                ),
             )
 
             # Compact feature summary table
