@@ -46,7 +46,8 @@ def update_history(row: dict, city: str):
     row["SEASON"] = get_season(row["MONTH"])
 
     if pd.isna(row.get("LST_C")):
-        row["LST_C"] = (row["MAX_TEMP"] + row["MIN_TEMP"]) / 2
+        avg_temp_f = (row["MAX_TEMP"] + row["MIN_TEMP"]) / 2.0
+        row["LST_C"] = (avg_temp_f - 32.0) * (5.0 / 9.0)
 
     row["dryness"] = (
         (row["MAX_TEMP"] - row["PRECIPITATION"]) /
