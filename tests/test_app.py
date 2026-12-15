@@ -191,9 +191,10 @@ class StreamlitAppTests(unittest.TestCase):
             at.form_submit_button[0].click().run()
 
             self.assertFalse(at.exception, msg=f"App raised after custom point: {at.exception}")
-            # 3 top KPI metrics + (3 regions * 3 forecast days) = 12 metrics
-            self.assertEqual(len(at.metric), 12)
-            self.assertEqual(len(at.echarts_chart), 6)
+            # 3 top KPI metrics + ((default + 1 custom) regions * 3 forecast days)
+            expected_regions = len(DEFAULT_PRESET_NAMES) + 1
+            self.assertEqual(len(at.metric), 3 + expected_regions * 3)
+            self.assertEqual(len(at.echarts_chart), expected_regions * 2)
 
             # Verify preset catalog count
             self.assertEqual(len(CALIFORNIA_WUI_PRESETS), 5)
