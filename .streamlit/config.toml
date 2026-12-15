@@ -103,3 +103,25 @@ chartSequentialColors = [
 dataframeBorderColor = "#342E26"
 dataframeHeaderBackgroundColor = "#1B1814"
 dataframeHeaderTextColor = "#D6CDBF"
+
+[theme.sidebar]
+paddingTop = "0.75rem"
+paddingBottom = "1.5rem"
+
+[theme.light.sidebar]
+backgroundColor = "#F4EFE6"
+secondaryBackgroundColor = "#EAE3D6"
+codeBackgroundColor = "#EAE3D6"
+textColor = "#1F1A14"
+borderColor = "#E0D7C7"
+primaryColor = "#C2410C"
+linkColor = "#B23C0B"
+
+[theme.dark.sidebar]
+backgroundColor = "#1A1713"
+secondaryBackgroundColor = "#26211B"
+codeBackgroundColor = "#26211B"
+textColor = "#EEE8DE"
+borderColor = "#342E26"
+primaryColor = "#C8501E"
+linkColor = "#F0956A"
