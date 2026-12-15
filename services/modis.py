@@ -1,6 +1,6 @@
 """wildfile.services.modis"""
 import ee
-ee.Initialize()
+ee.Initialize(project="wildfire-prediction-477513")
 
 def fetch_modis(lat, lon):
     point = ee.Geometry.Point(lon, lat)

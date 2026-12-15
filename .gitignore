@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.py[cod]
+
+# Streamlit secrets & agent skills (environment-specific symlinks)
+.streamlit/secrets.toml
+.agents/skills/developing-with-streamlit
+.claude/skills/developing-with-streamlit
+
+

@@ -195,7 +195,7 @@ for idx, (city, (LAT, LON)) in enumerate(CITIES.items()):
         # st.table(latest_df)
 
         # -------------------------
-        # Latest Environmental Features (Minimal Academic Style)
+        # Latest Environmental Features (Enhanced Academic Style)
         # -------------------------
         st.subheader(f"{city} Latest Environmental Features")
 
@@ -204,38 +204,101 @@ for idx, (city, (LAT, LON)) in enumerate(CITIES.items()):
             columns=["Feature", "Value"]
         )
 
-        # Round numeric values
+        # Format metrics to exactly 2 decimal points
         latest_df["Value"] = latest_df["Value"].apply(
-            lambda x: round(x, 3) if isinstance(x, (int, float)) else x
+            lambda x: f"{x:.2f}" if isinstance(x, (int, float)) and not isinstance(x, bool) else x
         )
 
-        # Sort alphabetically for academic clarity
+        # Sort alphabetically
         latest_df = latest_df.sort_values("Feature")
 
         styled_latest = (
             latest_df.style
             .hide(axis="index")
+            # Body cell styling
             .set_properties(**{
-                "font-size": "25px",
-                "text-align": "center",
-                "padding": "6px"
+                "font-size": "20px",
+                "text-align": "left",
+                "padding": "8px"
             })
             .set_table_styles([
                 {
                     "selector": "th",
                     "props": [
-                        ("font-size", "18px"),
-                        ("font-weight", "800"),
-                        ("text-align", "left"),
-                        ("background-color", "#f4f6f8"),
-                        ("border-bottom", "1px solid #d9d9d9"),
+                        ("font-size", "24px"),       # Large header
+                        ("font-weight", "bold"),     # Bold header
+                        ("text-align", "center"),
+                        ("background-color", "#f0f2f6"),
+                        ("color", "#3F3131"),
+                        ("border-bottom", "1px solid #31333F"),
                         ("padding", "8px")
                     ]
                 },
                 {
                     "selector": "td",
                     "props": [
-                        ("border-bottom", "1px solid #eeeeee")
+                        ("border-bottom", "1px solid #e6e9ef")
+                    ]
+                }
+            ])
+        )
+
+        # Using st.write(styled_latest) or st.table() 
+        # Note: st.table renders static HTML which honors these CSS styles best
+        st.table(styled_latest)
+
+    # -------------------------
+    # Historical Rolling Features (Synced Academic Style)
+    # -------------------------
+    st.subheader(f"{city} Historical Rolling Features")
+
+    csv_file = f"data_store/history_{city.replace(' ', '_')}.csv"
+
+    if os.path.exists(csv_file):
+        df_hist = pd.read_csv(csv_file)
+
+        # Select only relevant rolling features for clarity
+        selected_columns = [
+            "DATE", "PRECIPITATION", "MAX_TEMP", "MIN_TEMP", 
+            "AVG_WIND_SPEED", "TEMP_RANGE", "dryness", 
+            "roll_precip_7", "roll_wind_7", "roll_temp_range_7"
+        ]
+
+        # Keep only existing columns
+        selected_columns = [col for col in selected_columns if col in df_hist.columns]
+        df_hist = df_hist[selected_columns]
+
+        # --- FORMATTING STEP ---
+        # Apply exactly 2 decimal points to all numeric columns
+        for col in df_hist.select_dtypes(include=["float", "int"]).columns:
+            df_hist[col] = df_hist[col].apply(lambda x: f"{x:.2f}")
+
+        styled_hist = (
+            df_hist.style
+            .hide(axis="index")
+            # Body cell styling (match design language)
+            .set_properties(**{
+                "font-size": "20px",        # same visual weight as top table
+                "text-align": "left",
+                "padding": "8px"
+            })
+            .set_table_styles([
+                {
+                    "selector": "th",
+                    "props": [
+                        ("font-size", "24px"),        # Same large header
+                        ("font-weight", "bold"),      # Bold header
+                        ("text-align", "center"),     # Centered header
+                        ("background-color", "#f0f2f6"),
+                        ("color", "#3F3131"),
+                        ("border-bottom", "1px solid #31333F"),
+                        ("padding", "8px")
+                    ]
+                },
+                {
+                    "selector": "td",
+                    "props": [
+                        ("border-bottom", "1px solid #e6e9ef")
                     ]
                 },
                 {
@@ -248,78 +311,8 @@ for idx, (city, (LAT, LON)) in enumerate(CITIES.items()):
             ])
         )
 
-        st.table(styled_latest)
+        st.table(styled_hist)
+    else:
+        st.info("No historical data available yet for this city.")
 
 
-        # -------------------------
-        # Historical Rolling Features (Minimal Academic View)
-        # -------------------------
-        st.subheader(f"{city} Historical Rolling Features")
-
-        csv_file = f"data_store/history_{city.replace(' ', '_')}.csv"
-
-        if os.path.exists(csv_file):
-            df_hist = pd.read_csv(csv_file)
-
-            # Select only relevant rolling features for clarity
-            selected_columns = [
-                "DATE",
-                "PRECIPITATION",
-                "MAX_TEMP",
-                "MIN_TEMP",
-                "AVG_WIND_SPEED",
-                "TEMP_RANGE",
-                "dryness",
-                "roll_precip_7",
-                "roll_wind_7",
-                "roll_temp_range_7"
-            ]
-
-            # Keep only existing columns
-            selected_columns = [col for col in selected_columns if col in df_hist.columns]
-
-            df_hist = df_hist[selected_columns]
-
-            # Round numeric values
-            for col in df_hist.select_dtypes(include=["float", "int"]).columns:
-                df_hist[col] = df_hist[col].round(3)
-
-            styled_hist = (
-                df_hist.style
-                .hide(axis="index")
-                .set_properties(**{
-                    "font-size": "14px",
-                    "text-align": "left",
-                    "padding": "6px"
-                })
-                .set_table_styles([
-                    {
-                        "selector": "th",
-                        "props": [
-                            ("font-size", "15px"),
-                            ("font-weight", "600"),
-                            ("text-align", "left"),
-                            ("background-color", "#f4f6f8"),
-                            ("border-bottom", "1px solid #d9d9d9"),
-                            ("padding", "8px")
-                        ]
-                    },
-                    {
-                        "selector": "td",
-                        "props": [
-                            ("border-bottom", "1px solid #f0f0f0")
-                        ]
-                    },
-                    {
-                        "selector": "table",
-                        "props": [
-                            ("border-collapse", "collapse"),
-                            ("width", "100%")
-                        ]
-                    }
-                ])
-            )
-
-            st.table(styled_hist)
-        else:
-            st.info("No historical data available yet for this city.")
