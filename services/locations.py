@@ -147,13 +147,13 @@ def build_risk_map_deck(
         center_lon = float(focused.iloc[0]["lon"])
         zoom = 9.5
     else:
-        center_lat = float(df["lat"].mean()) if not df.empty else 37.2
+        center_lat = float(df["lat"].mean()) if not df.empty else 37.3
         center_lon = float(df["lon"].mean()) if not df.empty else -120.5
-        zoom = 5.3 if len(df) > 1 else 8.5
+        zoom = 4.9 if len(df) > 1 else 8.5
 
     layers: list[pdk.Layer] = []
 
-    # Layer 1: 25 km FIRMS active-fire search buffer (unclamped meter radius)
+    # Layer 1: 25 km FIRMS active-fire search buffer (deck.gl defaults to meters)
     if show_firms_buffer:
         layers.append(
             pdk.Layer(
@@ -164,8 +164,7 @@ def build_risk_map_deck(
                 get_fill_color="outer_color",
                 get_line_color="line_color",
                 get_radius="firms_radius",
-                radius_units="meters",
-                radius_min_pixels=12,
+                radius_min_pixels=10,
                 line_width_min_pixels=1.5,
                 stroked=True,
                 filled=True,
@@ -173,7 +172,7 @@ def build_risk_map_deck(
             )
         )
 
-    # Layer 2: 5 km MODIS vegetation & LST sampling buffer (unclamped meter radius)
+    # Layer 2: 5 km MODIS vegetation & LST sampling buffer (deck.gl defaults to meters)
     if show_modis_buffer:
         layers.append(
             pdk.Layer(
@@ -184,8 +183,7 @@ def build_risk_map_deck(
                 get_fill_color="inner_color",
                 get_line_color="line_color",
                 get_radius="modis_radius",
-                radius_units="meters",
-                radius_min_pixels=7,
+                radius_min_pixels=6,
                 line_width_min_pixels=1.5,
                 stroked=True,
                 filled=True,
@@ -203,7 +201,6 @@ def build_risk_map_deck(
             get_fill_color="color",
             get_line_color=[255, 255, 255, 235],
             get_radius=600,
-            radius_units="meters",
             radius_min_pixels=5,
             radius_max_pixels=9,
             line_width_min_pixels=2,

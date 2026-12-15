@@ -200,6 +200,8 @@ class FeaturePipelineTests(unittest.TestCase):
         self.assertEqual(deck.initial_view_state.zoom, 9.5)
         self.assertIsNone(getattr(deck.layers[0], "radius_max_pixels", None))
         self.assertIsNone(getattr(deck.layers[1], "radius_max_pixels", None))
+        # Ensure PyDeck does not emit a broken "@@=meters" accessor string
+        self.assertNotIn("@@=meters", deck.to_json())
 
 
 class RepoHygieneTests(unittest.TestCase):
