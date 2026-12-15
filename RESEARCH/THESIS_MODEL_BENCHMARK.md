@@ -29,22 +29,36 @@ All models were evaluated on the held-out test set using multiple complementary 
 
 ## 2. ROC, Precision–Recall & Multi-Metric Curves
 
-| ROC Curve Comparison | Precision–Recall Curve Comparison | Multi-Metric Radar |
-| :---: | :---: | :---: |
-| <img src="thesis/assets/roc_curve_comparison.png" alt="ROC Curve Comparison" width="280" /> | <img src="thesis/assets/PR_curve_comparison.png" alt="Precision-Recall Curve Comparison" width="280" /> | <img src="thesis/assets/model_metrics_radar.png" alt="Model Metrics Radar Chart" width="280" /> |
+### ROC Curve Comparison
+<img src="thesis/assets/roc-curve-comparison.png" alt="ROC Curve Comparison" width="820" />
 
-### Confusion Matrices (Top 3 Gradient Boosting / Ensemble Models)
+### Precision–Recall Curve Comparison
+<img src="thesis/assets/precision-recall-comparison.png" alt="Precision-Recall Curve Comparison" width="820" />
 
-| XGBoost | Random Forest | CatBoost |
-| :---: | :---: | :---: |
-| <img src="thesis/assets/XGB_confu.png" alt="XGBoost Confusion Matrix" width="260" /> | <img src="thesis/assets/RF_confu.png" alt="Random Forest Confusion Matrix" width="260" /> | <img src="thesis/assets/cat_confu.png" alt="CatBoost Confusion Matrix" width="260" /> |
+### Model Performance Comparison
+<img src="thesis/assets/model-performance-comparison.png" alt="Model Performance Comparison" width="820" />
 
 ---
 
-## 3. Feature Importance & SHAP Explainability
+## 3. Confusion Matrices (Top Ensemble Models)
+
+### XGBoost *(Selected for Live App)*
+<img src="thesis/assets/confusion-matrix-xgboost.png" alt="XGBoost Confusion Matrix" width="640" />
+
+### Random Forest
+<img src="thesis/assets/confusion-matrix-random-forest.png" alt="Random Forest Confusion Matrix" width="640" />
+
+### CatBoost
+<img src="thesis/assets/confusion-matrix-catboost.png" alt="CatBoost Confusion Matrix" width="640" />
+
+---
+
+## 4. Feature Importance & SHAP Explainability
 
 Across both Random Forest feature importance and XGBoost SHAP values, **7-day rolling fire history (`fire_last_7`)** and **Land Surface Temperature (`LST_C`)** emerge as the strongest predictors, followed by air temperature (`MIN_TEMP`, `MAX_TEMP`), seasonal encoding (`DAY_OF_YEAR`), `dryness`, and 3–7 day rolling weather/vegetation features (`roll_evi_3`, `roll_precip_7`, `roll_temp_range_7`).
 
-| Feature Importance Ranking | SHAP Summary Plot |
-| :---: | :---: |
-| <img src="thesis/assets/feature_importance_barplot.png" alt="Feature Importance Barplot" width="420" /> | <img src="thesis/assets/shap_summary_plot.png" alt="SHAP Summary Plot" width="420" /> |
+### Feature Importance Ranking
+<img src="thesis/assets/feature-importance-ranking.png" alt="Feature Importance Barplot" width="820" />
+
+### SHAP Summary Plot
+<img src="thesis/assets/shap-summary-plot.png" alt="SHAP Summary Plot" width="820" />

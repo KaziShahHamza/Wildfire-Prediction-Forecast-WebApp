@@ -8,9 +8,11 @@ This document summarizes **Chapter 2** of [`thesis-wildfire-prediction-2026.pdf`
 
 **California** was selected for its Mediterranean climate (hot, dry summers and wet winters), diverse ecological zones, and rich long-term environmental records. A 20-year historical analysis (**2002–2021**) revealed strong inter-annual variability with an upward trend in recent years and a pronounced peak during **late summer and early autumn**.
 
-| 20-Year Wildfire Trend (2002–2021) | Seasonal Distribution |
-| :---: | :---: |
-| <img src="thesis/assets/20_year_trend.png" alt="20-Year Wildfire Trend in California" width="420" /> | <img src="thesis/assets/seasonal_wildfire.png" alt="Seasonal Wildfire Distribution in California" width="420" /> |
+### 20-Year Wildfire Trend (2002–2021)
+<img src="thesis/assets/20-year-wildfire-trend.png" alt="20-Year Wildfire Trend in California" width="820" />
+
+### Seasonal Wildfire Distribution
+<img src="thesis/assets/seasonal-wildfire-distribution.png" alt="Seasonal Wildfire Distribution in California" width="820" />
 
 ---
 
@@ -24,19 +26,23 @@ Raw datasets from three distinct domains were aligned at a **daily temporal reso
    - **Land Surface Temperature (`LST_C`)** from `MOD11A1` capturing radiative surface heat in °C.
 3. **Fire Occurrence & Rolling History:** Historical fire detections used to construct the binary target (`Fire-Start-Day` $\in \{0, 1\}$) and the 7-day rolling active-fire count (`fire_last_7`).
 
-| Methodological Pipeline (Stage 1) | Methodological Pipeline (Stage 2) |
-| :---: | :---: |
-| <img src="thesis/assets/methodology_pipeline_3_Photoroom_1.png" alt="Thesis Methodological Pipeline Part 1" width="420" /> | <img src="thesis/assets/methodology_pipeline_4_Photoroom_2.png" alt="Thesis Methodological Pipeline Part 2" width="420" /> |
+### Methodological Pipeline (Stage 1)
+<img src="thesis/assets/methodology-pipeline-stage-1.png" alt="Thesis Methodological Pipeline Stage 1" width="820" />
+
+### Methodological Pipeline (Stage 2)
+<img src="thesis/assets/methodology-pipeline-stage-2.png" alt="Thesis Methodological Pipeline Stage 2" width="820" />
 
 ---
 
 ## 3. Data Balance & Feature Correlations
 
-Wildfire occurrence days are naturally imbalanced relative to non-fire days, informing both resampling/evaluation strategy (ROC-AUC, PR-AUC, F1, Recall) and correlation analysis across meteorological and satellite predictors.
+Wildfire occurrence days are naturally imbalanced relative to non-fire days, informing both evaluation strategy (ROC-AUC, PR-AUC, F1, Recall) and correlation analysis across meteorological and satellite predictors.
 
-| Class Balance | Feature Correlation Matrix |
-| :---: | :---: |
-| <img src="thesis/assets/data_balance.png" alt="Wildfire Dataset Class Balance" width="380" /> | <img src="thesis/assets/correlation.png" alt="Feature Correlation Matrix" width="440" /> |
+### Dataset Class Balance
+<img src="thesis/assets/dataset-class-balance.png" alt="Wildfire Dataset Class Balance" width="760" />
+
+### Feature Correlation Matrix
+<img src="thesis/assets/feature-correlation-matrix.png" alt="Feature Correlation Matrix" width="820" />
 
 ---
 
