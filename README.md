@@ -1,10 +1,12 @@
-# California Wildfire 3-Day Forecast (`v0.5.0`)
+# California Wildfire 3-Day Forecast (`v0.5.1`)
 
-A **Streamlit** multipage web application powered by a pre-trained **XGBoost** classifier (`models/xgboost_wildfire_app.pkl`) that estimates 3-day wildfire occurrence probabilities across California Wildland-Urban Interface (WUI) regions using live 10-day meteorological data (**Open-Meteo**), **NASA MODIS** satellite vegetation & land-surface temperature indices, **NASA FIRMS** active fire detections, and per-region **SHAP** feature explanations.
+Built as part of my **final-year thesis research**, this **Streamlit** multipage web application deploys the best-performing **XGBoost** classifier (`models/xgboost_wildfire_app.pkl`) from my thesis experiments to forecast 3-day wildfire occurrence probabilities across California Wildland-Urban Interface (WUI) regions.
+
+For the thesis pipeline, historical meteorological records, satellite vegetation and land-surface temperature indices, and active fire detections were collected from multiple sources, merged into a unified 18-feature dataset, and used to train and evaluate candidate models—with **XGBoost** selected for live production inference using **Open-Meteo**, **NASA MODIS**, **NASA FIRMS**, and **SHAP** explainability. See [docs/THESIS_RESEARCH.md](docs/THESIS_RESEARCH.md) for full details.
 
 ---
 
-## Key Features (`v0.5.0`)
+## Key Features (`v0.5.1`)
 
 - **Sidebar Branding, Icons & Live California Weather Strip:** Custom SVG wordmark (`assets/logo.svg`) via `st.logo()`, Material Symbols icons across navigation and headers, live California local time (`America/Los_Angeles`), and icon-backed weather snapshots on both the overview and every region card.
 - **Contextual Tooltips & Model Confidence:** Native `help=` tooltips across KPIs, map controls, 3-day forecast confidence cards (`|PROB − 0.5| × 2 × 100%`), charts, and table columns.
@@ -106,4 +108,4 @@ Run the automated unit, hygiene, and `AppTest` suite:
 ## Git & Release Hygiene
 
 - **`main` is protected:** All work is developed on feature/fix branches and merged via Pull Requests.
-- **Release Milestones:** `v0.0.1-xgboost` → `v0.1.0-baseline` → `v0.2.0` → `v0.3.0` → `v0.4.0` → `v0.5.0`.
+- **Release Milestones:** `v0.0.1-xgboost` → `v0.1.0-baseline` → `v0.2.0` → `v0.3.0` → `v0.4.0` → `v0.5.0` → `v0.5.1`.
