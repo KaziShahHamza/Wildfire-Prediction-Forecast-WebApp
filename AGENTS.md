@@ -1,7 +1,16 @@
 # AGENTS.md — California Wildfire Forecast App
 
-## 1. Project Overview
-This repository hosts a **California Wildfire 3-Day Forecast** web application built with **Streamlit** and a pre-trained **XGBoost** classifier (`models/xgboost_wildfire_app.pkl`). It combines daily meteorological data (**Open-Meteo**), satellite vegetation and land-surface temperature indices (**MODIS** via **Google Earth Engine**), and active fire detections (**FIRMS**).
+## 1. Project & Thesis Research Context
+
+This repository hosts both the **B.Sc. Final-Year Thesis** and its **live Streamlit deployment** for California 3-day wildfire forecasting:
+
+- **Thesis Title:** *Machine Learning Approaches for Wildfire Prediction Using Weather and Seasonal Data* (Feb 2026, **Shanto-Mariam University of Creative Technology (SMUCT)**, Dept. of CSE, by **Kazi Shah Hamza** & **Aisha Azad Aspiya**).
+- **Full Thesis & Research Docs:**
+  - [`docs/thesis/thesis-wildfire-prediction-2026.pdf`](docs/thesis/thesis-wildfire-prediction-2026.pdf) — Full 70-page thesis manuscript + figures in `docs/thesis/assets/`.
+  - [`docs/THESIS_OVERVIEW.md`](docs/THESIS_OVERVIEW.md) — Academic metadata, abstract, and citation.
+  - [`docs/THESIS_DATASET_AND_FEATURES.md`](docs/THESIS_DATASET_AND_FEATURES.md) — 20-year California study (2002–2021), multi-source data merging, and 18-feature schema.
+  - [`docs/THESIS_MODEL_BENCHMARK.md`](docs/THESIS_MODEL_BENCHMARK.md) — 8-model benchmark (`XGBoost` selected: `ROC-AUC 0.981`, `AP 0.971`, `Recall 1.000`, `Log Loss 0.284`) and SHAP analysis.
+- **Live App (`app.py`, `models/xgboost_wildfire_app.pkl`):** Combines daily meteorological data (**Open-Meteo**), satellite vegetation and land-surface temperature indices (**NASA MODIS** via **Google Earth Engine**), and active fire detections (**NASA FIRMS**).
 
 ---
 

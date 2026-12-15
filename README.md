@@ -1,8 +1,17 @@
 # California Wildfire 3-Day Forecast (`v0.5.1`)
 
-Built as part of my **final-year thesis research**, this **Streamlit** multipage web application deploys the best-performing **XGBoost** classifier (`models/xgboost_wildfire_app.pkl`) from my thesis experiments to forecast 3-day wildfire occurrence probabilities across California Wildland-Urban Interface (WUI) regions.
+> **Final-Year University Thesis Project:** This repository houses both our **B.Sc. Final-Year Thesis** (*"Machine Learning Approaches for Wildfire Prediction Using Weather and Seasonal Data"*, Shanto-Mariam University of Creative Technology, Feb 2026) and its **live Streamlit decision-support web application**.
 
-For the thesis pipeline, historical meteorological records, satellite vegetation and land-surface temperature indices, and active fire detections were collected from multiple sources, merged into a unified 18-feature dataset, and used to train and evaluate candidate models—with **XGBoost** selected for live production inference using **Open-Meteo**, **NASA MODIS**, **NASA FIRMS**, and **SHAP** explainability. See [docs/THESIS_RESEARCH.md](docs/THESIS_RESEARCH.md) for full details.
+Multi-source historical datasets spanning **2002–2021** across California (meteorological records, **NASA MODIS** satellite vegetation & land-surface temperature indices, and **NASA FIRMS** active fire detections) were collected, merged by date, and used to benchmark **8 machine learning classifiers**. **XGBoost** achieved the highest **ROC-AUC (`0.981`)**, **Average Precision (`0.971`)**, and **Recall (`1.000`)** with the lowest **Log Loss (`0.284`)**, and was selected for live deployment (`models/xgboost_wildfire_app.pkl`) with real-time **Open-Meteo**, **NASA MODIS**, **NASA FIRMS**, and **SHAP** explainability.
+
+---
+
+## Thesis Paper & Research Documentation
+
+- **Full Thesis PDF (70 pages):** [`docs/thesis/thesis-wildfire-prediction-2026.pdf`](docs/thesis/thesis-wildfire-prediction-2026.pdf)
+- **Thesis Overview & Citation:** [`docs/THESIS_OVERVIEW.md`](docs/THESIS_OVERVIEW.md) *(Kazi Shah Hamza & Aisha Azad Aspiya, B.Sc. in CSE, SMUCT, Feb 2026)*
+- **Dataset, Merging & 18 Features:** [`docs/THESIS_DATASET_AND_FEATURES.md`](docs/THESIS_DATASET_AND_FEATURES.md) *(20-year California study, EDA figures, and 18-feature schema)*
+- **8-Model Benchmark & SHAP:** [`docs/THESIS_MODEL_BENCHMARK.md`](docs/THESIS_MODEL_BENCHMARK.md) *(XGBoost vs LightGBM, Random Forest, CatBoost, MLP, LR, DT, SVM)*
 
 ---
 
