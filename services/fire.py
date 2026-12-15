@@ -10,6 +10,7 @@ from typing import Any
 import ee
 import pandas as pd
 import requests
+import streamlit as st
 
 from services.modis import init_earth_engine
 
@@ -87,6 +88,7 @@ def _fetch_gee_firms(lat: float, lon: float, radius_deg: float) -> int:
     return int(round(float(val))) if val is not None else 0
 
 
+@st.cache_data(ttl=1800, max_entries=128, show_spinner=False)
 def fetch_fire_activity(
     lat: float,
     lon: float,

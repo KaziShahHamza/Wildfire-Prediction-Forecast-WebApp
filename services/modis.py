@@ -8,11 +8,10 @@ import os
 from typing import Any
 
 import ee
+import streamlit as st
 
 GEE_PROJECT_ID = os.getenv("GEE_PROJECT_ID", "wildfire-prediction-477513")
 MODIS_BUFFER_METERS = 5000
-
-_ee_initialized = False
 
 
 def _load_service_account_info() -> dict[str, Any] | None:
@@ -44,17 +43,14 @@ def _load_service_account_info() -> dict[str, Any] | None:
     return dict(raw)
 
 
+@st.cache_resource(max_entries=2, show_spinner=False)
 def init_earth_engine(project: str | None = None) -> bool:
-    """Idempotently initialize Google Earth Engine.
+    """Idempotently initialize Google Earth Engine (cached as a Streamlit resource).
 
     Supports cloud deployments via ``GEE_SERVICE_ACCOUNT`` (in ``st.secrets``
     or environment) and falls back to local ``earthengine authenticate``
     credentials with the configured Cloud Project ID.
     """
-    global _ee_initialized
-    if _ee_initialized:
-        return True
-
     target_project = project or GEE_PROJECT_ID
     sa_info = _load_service_account_info()
 
@@ -69,7 +65,6 @@ def init_earth_engine(project: str | None = None) -> bool:
     else:
         ee.Initialize(project=target_project)
 
-    _ee_initialized = True
     return True
 
 
@@ -107,6 +102,7 @@ def _reduce_recent_band(
     return float(result) if result is not None else None
 
 
+@st.cache_data(ttl=3600, max_entries=128, show_spinner=False)
 def fetch_modis(lat: float, lon: float) -> dict[str, float | None]:
     """Fetch recent MODIS NDVI, EVI, and daytime LST (°C) around ``(lat, lon)``."""
     try:

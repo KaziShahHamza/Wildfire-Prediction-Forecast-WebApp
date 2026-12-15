@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 import requests
+import streamlit as st
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 DAILY_FIELDS = [
@@ -54,6 +55,7 @@ def fetch_weather(lat: float, lon: float) -> dict[str, Any]:
     return days[0]
 
 
+@st.cache_data(ttl=1800, max_entries=128, show_spinner=False)
 def fetch_weather_forecast(
     lat: float,
     lon: float,
