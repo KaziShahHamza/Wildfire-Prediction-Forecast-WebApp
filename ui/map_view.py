@@ -21,8 +21,9 @@ from services.locations import (
     classify_risk,
 )
 
-# Horizon options exposed in the map switcher
+# Horizon and buffer-zone filter options exposed in the map toolbar
 MAP_HORIZON_OPTIONS = ["Peak", "Day 1", "Day 2", "Day 3"]
+MAP_BUFFER_OPTIONS = ["25 km FIRMS", "5 km MODIS"]
 
 
 # Build the PyDeck DataFrame for a chosen forecast horizon (Peak or Day 1..3)
@@ -83,8 +84,8 @@ def render_dynamic_map(location_results: Sequence[dict[str, Any]]) -> None:
     with st.container(border=True):
         st.subheader("California wildfire risk map", anchor=False)
 
-        # Interactive map toolbar: region focus, forecast horizon, and buffer layer toggles
-        c_focus, c_horizon, c_layers = st.columns([2.2, 2.3, 1.1], vertical_alignment="bottom")
+        # Interactive map toolbar: region focus, forecast horizon, and inline buffer filter
+        c_focus, c_horizon, c_layers = st.columns([2.0, 2.0, 1.8], vertical_alignment="bottom")
 
         # Reset stored focus if a previously focused region was deselected
         if (
@@ -106,17 +107,17 @@ def render_dynamic_map(location_results: Sequence[dict[str, Any]]) -> None:
         )
         selected_horizon = horizon or "Peak"
 
-        with c_layers.popover("Layers", icon=":material/layers:", width="stretch"):
-            show_firms = st.toggle(
-                "25 km FIRMS fire buffer",
-                value=True,
-                key="map_show_firms",
-            )
-            show_modis = st.toggle(
-                "5 km MODIS vegetation buffer",
-                value=True,
-                key="map_show_modis",
-            )
+        # Inline multi-select pills for toggling 25 km FIRMS and 5 km MODIS buffers
+        selected_buffers = c_layers.pills(
+            "Buffer zones",
+            options=MAP_BUFFER_OPTIONS,
+            default=MAP_BUFFER_OPTIONS,
+            selection_mode="multi",
+            key="map_buffer_layers",
+        )
+        active_buffers = set(selected_buffers or [])
+        show_firms = "25 km FIRMS" in active_buffers
+        show_modis = "5 km MODIS" in active_buffers
 
         # Build horizon-specific DataFrame and render unclamped geographic buffers
         map_df = build_map_dataframe(location_results, horizon=selected_horizon)
