@@ -1,46 +1,132 @@
-"""wildfile.services.fire"""
-import pandas as pd
+"""California Wildfire Forecast — active fire detections (GEE FIRMS + optional NASA API)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import io
 import os
+from typing import Any
 
-FIRMS_MAP_KEY = os.getenv("FIRMS_MAP_KEY", "")
-FIRMS_URL = (
-    f"https://firms.modaps.eosdis.nasa.gov/api/country/csv/{FIRMS_MAP_KEY}/VIIRS_SNPP_NRT/USA/7"
-    if FIRMS_MAP_KEY
-    else "https://firms.modaps.eosdis.nasa.gov/api/country/csv/USA/7"
-)
-DATA_STORE = "data_store"
+import ee
+import pandas as pd
+import requests
 
-# Make sure the data_store folder exists
-os.makedirs(DATA_STORE, exist_ok=True)
+from services.modis import init_earth_engine
 
-def fetch_fire_last_7(lat, lon, radius_deg=0.25, city_name="city"):
-    """
-    Returns number of fire detections within ~25km
-    in the last 7 days around (lat, lon)
-    Also saves the filtered fire data to data_store folder
-    """
-    city_filename = city_name.replace(" ", "_")
-    file_path = os.path.join(DATA_STORE, f"fire_last_7_{city_filename}.csv")
 
-    # Fetch FIRMS CSV with fallback if MAP_KEY is missing or request fails
+def _get_firms_map_key() -> str:
+    """Read optional NASA FIRMS MAP_KEY from Streamlit secrets or environment."""
     try:
-        df = pd.read_csv(FIRMS_URL)
-    except Exception:
-        if os.path.exists(file_path):
-            return int(len(pd.read_csv(file_path)))
-        return 0
+        import streamlit as st
 
-    # Check for required columns
+        if "FIRMS_MAP_KEY" in st.secrets:
+            val = str(st.secrets["FIRMS_MAP_KEY"]).strip()
+            if val:
+                return val
+    except Exception:
+        pass
+    return os.getenv("FIRMS_MAP_KEY", "").strip()
+
+
+def _fetch_nasa_firms_api(
+    lat: float,
+    lon: float,
+    radius_deg: float,
+    map_key: str,
+) -> int:
+    """Query NASA FIRMS bounding-box CSV endpoint for VIIRS active fires over 7 days."""
+    west = round(lon - radius_deg, 4)
+    south = round(lat - radius_deg, 4)
+    east = round(lon + radius_deg, 4)
+    north = round(lat + radius_deg, 4)
+    url = (
+        f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/"
+        f"{map_key}/VIIRS_SNPP_NRT/{west},{south},{east},{north}/7"
+    )
+    resp = requests.get(url, timeout=15)
+    resp.raise_for_status()
+    text = resp.text.strip()
+    if not text:
+        return 0
+    df = pd.read_csv(io.StringIO(text))
     if "latitude" not in df.columns or "longitude" not in df.columns:
         return 0
+    return int(len(df))
 
-    # Filter nearby fires
-    nearby = df[
-        (abs(df["latitude"] - lat) <= radius_deg) &
-        (abs(df["longitude"] - lon) <= radius_deg)
-    ]
 
-    # Save to CSV
-    nearby.to_csv(file_path, index=False)
+def _fetch_gee_firms(lat: float, lon: float, radius_deg: float) -> int:
+    """Query Google Earth Engine FIRMS ImageCollection (T21) over the past 7 days."""
+    init_earth_engine()
 
-    return int(len(nearby))
+    end_dt = datetime.now(timezone.utc) + timedelta(days=1)
+    start_dt = end_dt - timedelta(days=8)
+
+    bbox = ee.Geometry.Rectangle(
+        [lon - radius_deg, lat - radius_deg, lon + radius_deg, lat + radius_deg]
+    )
+
+    col = (
+        ee.ImageCollection("FIRMS")
+        .select("T21")
+        .filterBounds(bbox)
+        .filterDate(start_dt.strftime("%Y-%m-%d"), end_dt.strftime("%Y-%m-%d"))
+    )
+
+    # count() counts valid (fire-detected) observations per 1 km pixel over the 7-day window
+    fire_pixel_days = col.count()
+    reduced = fire_pixel_days.reduceRegion(
+        reducer=ee.Reducer.sum(),
+        geometry=bbox,
+        scale=1000,
+        bestEffort=True,
+    ).get("T21")
+
+    if reduced is None:
+        return 0
+    val = reduced.getInfo()
+    return int(round(float(val))) if val is not None else 0
+
+
+def fetch_fire_activity(
+    lat: float,
+    lon: float,
+    radius_deg: float = 0.25,
+) -> dict[str, Any]:
+    """Return 7-day active fire detection count and source metadata around ``(lat, lon)``."""
+    map_key = _get_firms_map_key()
+    if map_key:
+        try:
+            count = _fetch_nasa_firms_api(lat, lon, radius_deg, map_key)
+            return {
+                "count": count,
+                "source": "NASA FIRMS API (VIIRS)",
+                "status": "ok",
+            }
+        except Exception:
+            # Fall through to GEE FIRMS if REST API fails
+            pass
+
+    try:
+        count = _fetch_gee_firms(lat, lon, radius_deg)
+        return {
+            "count": count,
+            "source": "Google Earth Engine FIRMS",
+            "status": "ok",
+        }
+    except Exception:
+        return {
+            "count": 0,
+            "source": "Unavailable (fallback)",
+            "status": "fallback",
+        }
+
+
+def fetch_fire_last_7(
+    lat: float,
+    lon: float,
+    radius_deg: float = 0.25,
+    city_name: str = "city",
+) -> int:
+    """Return integer count of active fire detections within ~25 km over the past 7 days."""
+    _ = city_name  # preserved for backwards compatibility
+    return int(fetch_fire_activity(lat, lon, radius_deg=radius_deg)["count"])
