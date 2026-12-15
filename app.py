@@ -20,6 +20,10 @@ st.set_page_config(
 
 # Display the app wordmark at the top of the sidebar above navigation links
 st.logo("assets/logo.svg", size="large")
+st.html(
+    "<style>[data-testid='stSidebarHeader'] img { height: 3.4rem !important; "
+    "max-height: 3.4rem !important; width: auto !important; }</style>"
+)
 
 # Initialize session state for optional user-defined coordinates
 if "custom_location" not in st.session_state:

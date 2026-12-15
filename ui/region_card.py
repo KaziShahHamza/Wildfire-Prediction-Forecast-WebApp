@@ -22,42 +22,16 @@ from services.explain import build_shap_bar_option
 
 # Compact 11-column subset shown by default in the 10-day environmental table
 FEATURE_TABLE_COLS = [
-    "DATE",
-    "PERIOD",
-    "PROB_PERCENT",
-    "MAX_TEMP",
-    "MIN_TEMP",
-    "PRECIPITATION",
-    "AVG_WIND_SPEED",
-    "LST_C",
-    "NDVI",
-    "roll_precip_7",
-    "roll_wind_7",
+    "DATE", "PERIOD", "PROB_PERCENT", "MAX_TEMP", "MIN_TEMP",
+    "PRECIPITATION", "AVG_WIND_SPEED", "LST_C", "NDVI", "roll_precip_7", "roll_wind_7",
 ]
 
 # Full 18-feature model input view plus date, period, and predicted probability
 ALL_MODEL_TABLE_COLS = [
-    "DATE",
-    "PERIOD",
-    "PROB_PERCENT",
-    "PRECIPITATION",
-    "MAX_TEMP",
-    "MIN_TEMP",
-    "AVG_WIND_SPEED",
-    "DAY_OF_YEAR",
-    "MONTH",
-    "NDVI",
-    "EVI",
-    "LST_C",
-    "fire_last_7",
-    "TEMP_RANGE",
-    "SEASON",
-    "dryness",
-    "roll_precip_7",
-    "roll_wind_7",
-    "roll_temp_range_7",
-    "roll_ndvi_3",
-    "roll_evi_3",
+    "DATE", "PERIOD", "PROB_PERCENT", "PRECIPITATION", "MAX_TEMP", "MIN_TEMP",
+    "AVG_WIND_SPEED", "DAY_OF_YEAR", "MONTH", "NDVI", "EVI", "LST_C",
+    "fire_last_7", "TEMP_RANGE", "SEASON", "dryness",
+    "roll_precip_7", "roll_wind_7", "roll_temp_range_7", "roll_ndvi_3", "roll_evi_3",
 ]
 
 # Shared column_config with hover tooltips for both compact and full 18-feature views
@@ -216,19 +190,23 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
             st.subheader(f":material/location_on: {loc.name}", anchor=False)
             st.badge(f"{risk['level']} risk", color=risk["badge_color"])
 
-        # Live California local time + today's icon-backed weather & satellite strip
-        ca_clock = datetime.now(ZoneInfo("America/Los_Angeles")).strftime("%a, %b %d · %I:%M %p %Z")
+        # Boxwise live California time + today's weather & satellite snapshot
+        ca_now = datetime.now(ZoneInfo("America/Los_Angeles"))
         today_row = forecast_df.iloc[0] if not forecast_df.empty else ts_df.iloc[-1]
-        st.markdown(
-            f"##### :material/schedule: **{ca_clock}** · "
-            f":material/thermostat: **{today_row['MAX_TEMP']:.0f}°F / {today_row['MIN_TEMP']:.0f}°F** · "
-            f":material/air: **{today_row['AVG_WIND_SPEED']:.1f} mph** · "
-            f":material/water_drop: **{today_row['PRECIPITATION']:.2f} in** · "
-            f":material/wb_sunny: **LST {today_row['LST_C']:.1f}°C** · "
-            f":material/eco: **NDVI {today_row['NDVI']:.2f}** · "
-            f":material/local_fire_department: **{fire_info['count']} fires (7d)**"
-        )
         st.caption(f"{loc.region} ({loc.lat:.2f}°N, {loc.lon:.2f}°E) · Source: {fire_info['source']}")
+        snap_items = [
+            (":material/schedule: Local time", ca_now.strftime("%I:%M %p %Z"), ca_now.strftime("%a, %b %d")),
+            (":material/thermostat: Temp", f"{today_row['MAX_TEMP']:.0f}° / {today_row['MIN_TEMP']:.0f}°F", "High / Low"),
+            (":material/air: Wind", f"{today_row['AVG_WIND_SPEED']:.1f} mph", "10 m wind"),
+            (":material/water_drop: Precip", f"{today_row['PRECIPITATION']:.2f} in", "Daily sum"),
+            (":material/wb_sunny: MODIS LST", f"{today_row['LST_C']:.1f}°C", f"NDVI {today_row['NDVI']:.2f}"),
+            (":material/local_fire_department: 7d fires", f"{fire_info['count']}", "Within 25 km"),
+        ]
+        for col, (lbl, val, sub) in zip(st.columns(6, gap="small"), snap_items):
+            with col, st.container(border=True, height="stretch"):
+                st.caption(lbl)
+                st.markdown(f"**{val}**")
+                st.caption(sub)
 
         # 3-day daily probability and model confidence metric row
         day_cols = st.columns(len(forecast_df))

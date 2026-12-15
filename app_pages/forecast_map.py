@@ -20,9 +20,10 @@ from ui.region_card import render_kpi_strip, render_summary_table
 
 # Current California local timestamp (PST/PDT) for live forecast context
 ca_now = datetime.now(ZoneInfo("America/Los_Angeles"))
-ca_clock = ca_now.strftime("%A, %b %d, %Y · %I:%M %p %Z")
+ca_date = ca_now.strftime("%a, %b %d, %Y")
+ca_time = ca_now.strftime("%I:%M %p %Z")
 
-# Page header and prominent California local time banner
+# Page header
 st.title(":material/local_fire_department: California wildfire 3-day forecast", anchor=False)
 
 # Read active monitoring locations selected in the shared sidebar
@@ -34,8 +35,8 @@ if not active_locations:
     )
     st.stop()
 
-# Layout-first skeleton holds the live clock, weather strip, and KPI strip
-with st.skeleton(height=180):
+# Layout-first skeleton holds the boxwise clock/weather strip and KPI strip
+with st.skeleton(height=210):
     location_results = score_locations(active_locations)
     # Compute today's statewide weather snapshot across active monitoring areas
     today_rows = [
@@ -46,14 +47,21 @@ with st.skeleton(height=180):
     avg_min = sum(float(row["MIN_TEMP"]) for row in today_rows) / len(today_rows)
     avg_wind = sum(float(row["AVG_WIND_SPEED"]) for row in today_rows) / len(today_rows)
     max_precip = max(float(row["PRECIPITATION"]) for row in today_rows)
-    with st.container(border=True):
-        st.markdown(f"#### :material/schedule: California local time: **{ca_clock}**")
-        st.markdown(
-            f"##### :material/thermostat: **Today's CA avg:** {avg_max:.0f}°F / {avg_min:.0f}°F · "
-            f":material/air: **Wind:** {avg_wind:.1f} mph · "
-            f":material/water_drop: **Peak precip:** {max_precip:.2f} in · "
-            ":material/satellite_alt: **Live feeds:** Open-Meteo, NASA MODIS, NASA FIRMS"
-        )
+
+    # Boxwise live California clock & statewide weather snapshot
+    w_cols = st.columns(4, gap="small")
+    weather_boxes = [
+        (":material/schedule: California local time", ca_time, ca_date),
+        (":material/thermostat: Today's CA avg temp", f"{avg_max:.0f}°F / {avg_min:.0f}°F", "High / Low"),
+        (":material/air: Statewide avg wind", f"{avg_wind:.1f} mph", "10 m wind speed"),
+        (":material/water_drop: Peak daily precip", f"{max_precip:.2f} in", "Open-Meteo forecast"),
+    ]
+    for col, (label, val, sub) in zip(w_cols, weather_boxes):
+        with col, st.container(border=True, height="stretch"):
+            st.caption(label)
+            st.markdown(f"#### **{val}**")
+            st.caption(sub)
+
     render_kpi_strip(location_results)
 
 # Dynamic full-width California risk map (25 km FIRMS + 5 km MODIS buffers)
