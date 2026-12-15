@@ -1,22 +1,25 @@
 """
-California Wildfire Forecast — KPI summary strip and per-region forecast cards.
+California Wildfire Forecast — KPI summary strip, summary table, and region cards.
 
 Provides formatting helpers (`fmt_pct`, `decision_margin`), the top KPI strip,
-and the bordered per-region card displaying 3-day forecast metrics, a 10-day
-Apache ECharts probability trend (7 historical + 3 forecast days), top SHAP
-feature drivers, and a collapsible 10-day environmental feature table.
+a compact 3-day regional risk summary table (`render_summary_table`) for the
+overview map page, and full-width bordered region cards (`render_region_card`)
+displaying 3-day forecast metrics, side-by-side 10-day ECharts probability
+trend and SHAP feature driver charts, and an always-visible 10-day
+environmental features table.
 """
 
 from __future__ import annotations
 
 from typing import Any, Sequence
 
+import pandas as pd
 import streamlit as st
 
 from services.explain import build_shap_bar_option
 from services.locations import classify_risk
 
-# Columns shown in the collapsible 10-day environmental feature table
+# Columns shown in the 10-day environmental features table
 FEATURE_TABLE_COLS = [
     "DATE",
     "PERIOD",
@@ -74,9 +77,67 @@ def render_kpi_strip(location_results: Sequence[dict[str, Any]]) -> None:
         )
 
 
-# Render one bordered per-region forecast card with trend, SHAP, and feature table
+# Render a compact 3-day regional risk summary table for the overview map page
+def render_summary_table(location_results: Sequence[dict[str, Any]]) -> None:
+    """Render a sortable 3-day risk summary table across all monitored regions."""
+    rows: list[dict[str, Any]] = []
+    for result in location_results:
+        loc = result["location"]
+        forecast_df = result["forecast_df"]
+        fire_info = result["fire_info"]
+        modis = result["modis"]
+        day_probs = [
+            float(forecast_df.iloc[i]["PROB_PERCENT"]) if i < len(forecast_df) else None
+            for i in range(3)
+        ]
+        rows.append(
+            {
+                "Area": loc.name,
+                "Region": loc.region,
+                "Risk": result["risk"]["level"],
+                "Peak 3d (%)": fmt_pct(result["peak_prob"], 1),
+                "Day 1 (%)": day_probs[0],
+                "Day 2 (%)": day_probs[1],
+                "Day 3 (%)": day_probs[2],
+                "7d Fires (25 km)": int(fire_info["count"]),
+                "LST (°C)": (
+                    round(float(modis["LST_C"]), 1)
+                    if modis.get("LST_C") is not None
+                    else None
+                ),
+                "NDVI": (
+                    round(float(modis["NDVI"]), 3)
+                    if modis.get("NDVI") is not None
+                    else None
+                ),
+            }
+        )
+
+    summary_df = pd.DataFrame(rows).sort_values("Peak 3d (%)", ascending=False)
+    st.subheader("3-day regional risk summary", anchor=False)
+    st.dataframe(
+        summary_df,
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "Area": st.column_config.TextColumn("Area"),
+            "Region": st.column_config.TextColumn("Region"),
+            "Risk": st.column_config.TextColumn("Risk"),
+            "Peak 3d (%)": st.column_config.NumberColumn("Peak 3d (%)", format="%.1f%%"),
+            "Day 1 (%)": st.column_config.NumberColumn("Day 1 (%)", format="%.1f%%"),
+            "Day 2 (%)": st.column_config.NumberColumn("Day 2 (%)", format="%.1f%%"),
+            "Day 3 (%)": st.column_config.NumberColumn("Day 3 (%)", format="%.1f%%"),
+            "7d Fires (25 km)": st.column_config.NumberColumn("7d fires (25 km)", format="%d"),
+            "LST (°C)": st.column_config.NumberColumn("LST (°C)", format="%.1f"),
+            "NDVI": st.column_config.NumberColumn("NDVI", format="%.3f"),
+        },
+        alt="Compact 3-day wildfire probability and MODIS summary table across monitored California areas",
+    )
+
+
+# Render one full-width bordered region card with side-by-side charts and table
 def render_region_card(result: dict[str, Any], idx: int) -> None:
-    """Render the complete forecast card for a single California monitoring region."""
+    """Render the full-width forecast card for a single California monitoring region."""
     loc = result["location"]
     ts_df = result["ts_df"]
     forecast_df = result["forecast_df"]
@@ -107,7 +168,7 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
                     border=True,
                 )
 
-        # 10-day probability trend (7 historical + 3 forecast days with risk lines)
+        # Side-by-side 2-column charts: 10-day probability trend + SHAP drivers
         chart_df = ts_df[["DATE", "PERIOD", "PROB_PERCENT"]].copy()
         forecast_start_date = (
             str(forecast_df.iloc[0]["DATE"])
@@ -115,86 +176,90 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
             else str(chart_df.iloc[-1]["DATE"])
         )
         forecast_end_date = str(chart_df.iloc[-1]["DATE"])
-
-        st.markdown("**10-day wildfire probability trend (7d history + 3d forecast)**")
-        st.echarts_chart(
-            {
-                "tooltip": {"trigger": "axis"},
-                "grid": {
-                    "left": "4%",
-                    "right": "4%",
-                    "top": 28,
-                    "bottom": 28,
-                    "containLabel": True,
-                },
-                "dataset": {"source": chart_df},
-                "xAxis": {"type": "category"},
-                "yAxis": {"type": "value", "min": 0, "max": 100, "name": "Prob (%)"},
-                "series": [
-                    {
-                        "type": "line",
-                        "name": "Wildfire probability (%)",
-                        "smooth": False,
-                        "encode": {"x": "DATE", "y": "PROB_PERCENT"},
-                        "markLine": {
-                            "silent": True,
-                            "symbol": "none",
-                            "data": [
-                                {"yAxis": 25, "name": "Moderate (25%)"},
-                                {"yAxis": 50, "name": "High (50%)"},
-                            ],
-                        },
-                        "markArea": {
-                            "data": [
-                                [
-                                    {"name": "3-day forecast", "xAxis": forecast_start_date},
-                                    {"xAxis": forecast_end_date},
-                                ]
-                            ],
-                            "label": {"position": "top"},
-                        },
-                    }
-                ],
-            },
-            height=240,
-            key=f"trend_{idx}_{loc.name}",
-            alt=(
-                f"10-day wildfire probability trend for {loc.name} from "
-                f"{chart_df.iloc[0]['DATE']} to {forecast_end_date} with 3-day forecast window"
-            ),
-        )
-
-        # Per-region SHAP log-odds driver bar chart for the peak forecast day
         top_drivers = result["shap_info"]["top_drivers"]
         shap_option, _ = build_shap_bar_option(top_drivers)
-        st.markdown(f"**Top risk drivers ({result['peak_date']})**")
-        st.echarts_chart(
-            shap_option,
-            height=60 + 28 * len(top_drivers),
-            key=f"shap_{idx}_{loc.name}",
-            alt=(
-                f"Top {len(top_drivers)} SHAP feature drivers for {loc.name} on "
-                f"{result['peak_date']} showing factors increasing or reducing wildfire risk"
-            ),
-        )
+        chart_height = max(280, 60 + 28 * len(top_drivers))
 
-        # Collapsible 10-day environmental features table
-        with st.expander("10-day environmental features", icon=":material/table_chart:"):
-            st.dataframe(
-                ts_df[FEATURE_TABLE_COLS],
-                hide_index=True,
-                column_config={
-                    "DATE": st.column_config.TextColumn("Date"),
-                    "PERIOD": st.column_config.TextColumn("Period"),
-                    "PROB_PERCENT": st.column_config.NumberColumn("Prob (%)", format="%.1f%%"),
-                    "MAX_TEMP": st.column_config.NumberColumn("Max (°F)", format="%.1f"),
-                    "MIN_TEMP": st.column_config.NumberColumn("Min (°F)", format="%.1f"),
-                    "PRECIPITATION": st.column_config.NumberColumn("Precip (in)", format="%.2f"),
-                    "AVG_WIND_SPEED": st.column_config.NumberColumn("Wind (mph)", format="%.1f"),
-                    "LST_C": st.column_config.NumberColumn("LST (°C)", format="%.1f"),
-                    "NDVI": st.column_config.NumberColumn("NDVI", format="%.3f"),
-                    "roll_precip_7": st.column_config.NumberColumn("7d precip (in)", format="%.2f"),
-                    "roll_wind_7": st.column_config.NumberColumn("7d wind (mph)", format="%.1f"),
+        trend_col, shap_col = st.columns(2, gap="medium")
+        with trend_col:
+            st.markdown("**10-day wildfire probability trend (7d history + 3d forecast)**")
+            st.echarts_chart(
+                {
+                    "tooltip": {"trigger": "axis"},
+                    "grid": {
+                        "left": "4%",
+                        "right": "4%",
+                        "top": 28,
+                        "bottom": 28,
+                        "containLabel": True,
+                    },
+                    "dataset": {"source": chart_df},
+                    "xAxis": {"type": "category"},
+                    "yAxis": {"type": "value", "min": 0, "max": 100, "name": "Prob (%)"},
+                    "series": [
+                        {
+                            "type": "line",
+                            "name": "Wildfire probability (%)",
+                            "smooth": False,
+                            "encode": {"x": "DATE", "y": "PROB_PERCENT"},
+                            "markLine": {
+                                "silent": True,
+                                "symbol": "none",
+                                "data": [
+                                    {"yAxis": 25, "name": "Moderate (25%)"},
+                                    {"yAxis": 50, "name": "High (50%)"},
+                                ],
+                            },
+                            "markArea": {
+                                "data": [
+                                    [
+                                        {"name": "3-day forecast", "xAxis": forecast_start_date},
+                                        {"xAxis": forecast_end_date},
+                                    ]
+                                ],
+                                "label": {"position": "top"},
+                            },
+                        }
+                    ],
                 },
-                alt=f"10-day historical and forecast weather and MODIS features for {loc.name}",
+                height=chart_height,
+                key=f"trend_{idx}_{loc.name}",
+                alt=(
+                    f"10-day wildfire probability trend for {loc.name} from "
+                    f"{chart_df.iloc[0]['DATE']} to {forecast_end_date} with 3-day forecast window"
+                ),
             )
+
+        with shap_col:
+            st.markdown(f"**Top risk drivers ({result['peak_date']})**")
+            st.echarts_chart(
+                shap_option,
+                height=chart_height,
+                key=f"shap_{idx}_{loc.name}",
+                alt=(
+                    f"Top {len(top_drivers)} SHAP feature drivers for {loc.name} on "
+                    f"{result['peak_date']} showing factors increasing or reducing wildfire risk"
+                ),
+            )
+
+        # Always-visible 10-day environmental features table directly below charts
+        st.markdown("**10-day environmental features**")
+        st.dataframe(
+            ts_df[FEATURE_TABLE_COLS],
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "DATE": st.column_config.TextColumn("Date"),
+                "PERIOD": st.column_config.TextColumn("Period"),
+                "PROB_PERCENT": st.column_config.NumberColumn("Prob (%)", format="%.1f%%"),
+                "MAX_TEMP": st.column_config.NumberColumn("Max (°F)", format="%.1f"),
+                "MIN_TEMP": st.column_config.NumberColumn("Min (°F)", format="%.1f"),
+                "PRECIPITATION": st.column_config.NumberColumn("Precip (in)", format="%.2f"),
+                "AVG_WIND_SPEED": st.column_config.NumberColumn("Wind (mph)", format="%.1f"),
+                "LST_C": st.column_config.NumberColumn("LST (°C)", format="%.1f"),
+                "NDVI": st.column_config.NumberColumn("NDVI", format="%.3f"),
+                "roll_precip_7": st.column_config.NumberColumn("7d precip (in)", format="%.2f"),
+                "roll_wind_7": st.column_config.NumberColumn("7d wind (mph)", format="%.1f"),
+            },
+            alt=f"10-day historical and forecast weather and MODIS features for {loc.name}",
+        )
