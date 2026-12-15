@@ -18,6 +18,9 @@ st.set_page_config(
     layout="wide",
 )
 
+# Display the app wordmark at the top of the sidebar above navigation links
+st.logo("assets/logo.svg", size="large")
+
 # Initialize session state for optional user-defined coordinates
 if "custom_location" not in st.session_state:
     st.session_state.custom_location = None

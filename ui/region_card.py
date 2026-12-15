@@ -55,11 +55,12 @@ def render_kpi_strip(location_results: Sequence[dict[str, Any]]) -> None:
 
     with st.container(horizontal=True):
         st.metric(
-            "Monitored regions",
+            "Monitored areas",
             f"{len(location_results)}",
             "California WUI points",
             delta_color="off",
             border=True,
+            help="Total active California monitoring areas (selected sidebar presets plus any custom point).",
         )
         st.metric(
             "Highest 3-day peak risk",
@@ -67,13 +68,15 @@ def render_kpi_strip(location_results: Sequence[dict[str, Any]]) -> None:
             f"{highest_result['risk']['level']} · {highest_result['location'].name}",
             delta_color="off",
             border=True,
+            help="Maximum XGBoost wildfire probability predicted across all monitored areas over the next 3 days.",
         )
         st.metric(
             "7-day active fire detections",
             f"{total_fires}",
-            "Within ~25 km of selected regions",
+            "Within ~25 km of selected areas",
             delta_color="off",
             border=True,
+            help="Sum of NASA FIRMS thermal fire detections within ~25 km of each monitored area over the past 7 days.",
         )
 
 
@@ -114,7 +117,11 @@ def render_summary_table(location_results: Sequence[dict[str, Any]]) -> None:
         )
 
     summary_df = pd.DataFrame(rows).sort_values("Peak 3d (%)", ascending=False)
-    st.subheader("3-day regional risk summary", anchor=False)
+    st.subheader(
+        ":material/table_chart: 3-day regional risk summary",
+        anchor=False,
+        help="Sortable 3-day wildfire probability, active fire count, and MODIS satellite summary per area.",
+    )
     st.dataframe(
         summary_df,
         hide_index=True,
@@ -122,14 +129,22 @@ def render_summary_table(location_results: Sequence[dict[str, Any]]) -> None:
         column_config={
             "Area": st.column_config.TextColumn("Area"),
             "Region": st.column_config.TextColumn("Region"),
-            "Risk": st.column_config.TextColumn("Risk"),
-            "Peak 3d (%)": st.column_config.NumberColumn("Peak 3d (%)", format="%.1f%%"),
+            "Risk": st.column_config.TextColumn("Risk", help="Low (<25%), Moderate (25–50%), High (≥50%)."),
+            "Peak 3d (%)": st.column_config.NumberColumn(
+                "Peak 3d (%)", format="%.1f%%", help="Highest predicted wildfire probability across Days 1–3."
+            ),
             "Day 1 (%)": st.column_config.NumberColumn("Day 1 (%)", format="%.1f%%"),
             "Day 2 (%)": st.column_config.NumberColumn("Day 2 (%)", format="%.1f%%"),
             "Day 3 (%)": st.column_config.NumberColumn("Day 3 (%)", format="%.1f%%"),
-            "7d Fires (25 km)": st.column_config.NumberColumn("7d fires (25 km)", format="%d"),
-            "LST (°C)": st.column_config.NumberColumn("LST (°C)", format="%.1f"),
-            "NDVI": st.column_config.NumberColumn("NDVI", format="%.3f"),
+            "7d Fires (25 km)": st.column_config.NumberColumn(
+                "7d fires (25 km)", format="%d", help="NASA FIRMS detections within ~25 km over the past 7 days."
+            ),
+            "LST (°C)": st.column_config.NumberColumn(
+                "LST (°C)", format="%.1f", help="MODIS 5 km daytime land surface temperature in Celsius."
+            ),
+            "NDVI": st.column_config.NumberColumn(
+                "NDVI", format="%.3f", help="MODIS 5 km Normalized Difference Vegetation Index (-0.2 to 1.0)."
+            ),
         },
         alt="Compact 3-day wildfire probability and MODIS summary table across monitored California areas",
     )

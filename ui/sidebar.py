@@ -23,7 +23,7 @@ from services.locations import (
 def render_sidebar() -> list[Location]:
     """Render sidebar location controls and return all active monitoring points."""
     with st.sidebar:
-        st.subheader("Monitoring controls", anchor=False)
+        st.subheader(":material/tune: Monitoring controls", anchor=False)
         st.caption("Select California wildland-urban interface (WUI) zones or add a custom point.")
 
         # Multi-select pills defaulting to all 5 California WUI regions
@@ -33,6 +33,7 @@ def render_sidebar() -> list[Location]:
             default=DEFAULT_PRESET_NAMES,
             selection_mode="multi",
             key="wui_presets",
+            help="Toggle any of the 5 curated California wildland-urban interface monitoring areas.",
         )
 
         # Collapsible form to add one custom California coordinate point

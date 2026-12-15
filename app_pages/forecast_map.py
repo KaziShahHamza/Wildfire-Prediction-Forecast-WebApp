@@ -8,17 +8,25 @@ and the compact sortable 3-day regional risk summary table.
 
 from __future__ import annotations
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import streamlit as st
 
 from services.scoring import score_locations
 from ui.map_view import render_dynamic_map
 from ui.region_card import render_kpi_strip, render_summary_table
 
-# Page header and concise overview caption
-st.title("California wildfire 3-day forecast", anchor=False)
+# Current California local timestamp (PST/PDT) for live forecast context
+ca_now = datetime.now(ZoneInfo("America/Los_Angeles"))
+ca_clock = ca_now.strftime("%a, %b %d, %Y · %I:%M %p %Z")
+
+# Page header and concise overview caption with live California clock
+st.title(":material/local_fire_department: California wildfire 3-day forecast", anchor=False)
 st.caption(
-    "Live 3-day wildfire risk overview combining Open-Meteo 10-day weather, "
-    "MODIS satellite vegetation & land surface temperature, and 7-day FIRMS active fires."
+    f":material/schedule: **California local time:** {ca_clock} · "
+    "Live 3-day wildfire risk combining Open-Meteo 10-day weather, MODIS satellite "
+    "vegetation & LST, and 7-day FIRMS active fires."
 )
 
 # Read active monitoring locations selected in the shared sidebar
