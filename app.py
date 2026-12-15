@@ -71,6 +71,29 @@ st.html(
     """
 )
 
+# Unroll Streamlit's inner scroll containers when ?capture=1 is set for full-page captures
+if st.query_params.get("capture") == "1":
+    st.html(
+        """
+        <style>
+        html, body, #root, #root > div,
+        .stApp, [data-testid='stApp'],
+        [data-testid='stAppViewContainer'],
+        [data-testid='stMain'],
+        [data-testid='stMainBlockContainer'] {
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            overflow: visible !important;
+            position: static !important;
+        }
+        [data-testid='stHeader'] {
+            position: static !important;
+        }
+        </style>
+        """
+    )
+
 # Initialize session state for optional user-defined coordinates
 if "custom_location" not in st.session_state:
     st.session_state.custom_location = None
