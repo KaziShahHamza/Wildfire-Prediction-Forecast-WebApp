@@ -210,11 +210,12 @@ class RepoHygieneTests(unittest.TestCase):
     def test_all_python_files_under_350_lines_with_multiline_headers(self) -> None:
         py_files = [
             REPO_ROOT / "app.py",
+            *sorted((REPO_ROOT / "app_pages").glob("*.py")),
             *sorted((REPO_ROOT / "services").glob("*.py")),
             *sorted((REPO_ROOT / "ui").glob("*.py")),
             *sorted((REPO_ROOT / "tests").glob("*.py")),
         ]
-        self.assertGreaterEqual(len(py_files), 10)
+        self.assertGreaterEqual(len(py_files), 14)
 
         for path in py_files:
             lines = path.read_text(encoding="utf-8").splitlines()
@@ -246,10 +247,11 @@ class StreamlitAppTests(unittest.TestCase):
             at = AppTest.from_file(app_path, default_timeout=20).run()
             self.assertFalse(at.exception, msg=f"App raised on load: {at.exception}")
 
-            # 3 top KPI metrics + (5 default regions * 3 forecast days) = 18 metrics
+            # Page 1 (Live Forecast & Map): 3 KPI metrics + summary table
             self.assertEqual(len(DEFAULT_PRESET_NAMES), 5)
-            self.assertEqual(len(at.metric), 3 + len(DEFAULT_PRESET_NAMES) * 3)
-            self.assertEqual(len(at.echarts_chart), len(DEFAULT_PRESET_NAMES) * 2)
+            self.assertEqual(len(at.metric), 3)
+            self.assertEqual(len(at.dataframe), 1)
+            self.assertEqual(len(at.dataframe[0].value), len(DEFAULT_PRESET_NAMES))
 
             # Exercise dynamic map focus selector and forecast horizon switcher
             at.selectbox(key="map_focus_region").select("Los Angeles Area").run()
@@ -266,9 +268,23 @@ class StreamlitAppTests(unittest.TestCase):
 
             self.assertFalse(at.exception, msg=f"Custom point raised: {at.exception}")
             expected_regions = len(DEFAULT_PRESET_NAMES) + 1
-            self.assertEqual(len(at.metric), 3 + expected_regions * 3)
-            self.assertEqual(len(at.echarts_chart), expected_regions * 2)
+            self.assertEqual(len(at.metric), 3)
+            self.assertEqual(len(at.dataframe[0].value), expected_regions)
             self.assertEqual(len(CALIFORNIA_WUI_PRESETS), 5)
+
+            # Page 2 (Regional Deep-Dive): stacked full-width cards with visible tables
+            at.switch_page("app_pages/regional_deep_dive.py").run()
+            self.assertFalse(at.exception, msg=f"Deep-Dive page raised: {at.exception}")
+            self.assertEqual(len(at.metric), expected_regions * 3)
+            self.assertEqual(len(at.echarts_chart), expected_regions * 2)
+            self.assertEqual(len(at.dataframe), expected_regions)
+
+            # Page 3 (How It Works & Model Guide): 18-feature schema + disclaimer
+            at.switch_page("app_pages/methodology.py").run()
+            self.assertFalse(at.exception, msg=f"Methodology page raised: {at.exception}")
+            self.assertEqual(len(at.dataframe), 1)
+            self.assertEqual(len(at.dataframe[0].value), 18)
+            self.assertEqual(len(at.info), 1)
 
 
 if __name__ == "__main__":
