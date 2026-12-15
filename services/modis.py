@@ -15,12 +15,20 @@ MODIS_BUFFER_METERS = 5000
 
 
 def _load_service_account_info() -> dict[str, Any] | None:
-    """Load GEE service account JSON info from Streamlit secrets or environment."""
+    """Load GEE service account JSON info from Streamlit secrets or environment.
+
+    Supports:
+    - ``st.secrets["GEE"]["credentials"]`` (JSON string or mapping)
+    - ``st.secrets["GEE_SERVICE_ACCOUNT"]`` (TOML table or JSON string)
+    - ``GEE_SERVICE_ACCOUNT`` environment variable (JSON string or file path)
+    """
     raw: Any = None
     try:
         import streamlit as st
 
-        if "GEE_SERVICE_ACCOUNT" in st.secrets:
+        if "GEE" in st.secrets and "credentials" in st.secrets["GEE"]:
+            raw = st.secrets["GEE"]["credentials"]
+        elif "GEE_SERVICE_ACCOUNT" in st.secrets:
             raw = st.secrets["GEE_SERVICE_ACCOUNT"]
     except Exception:
         raw = None
@@ -37,7 +45,7 @@ def _load_service_account_info() -> dict[str, Any] | None:
         return None
 
     if isinstance(raw, str):
-        return json.loads(raw)
+        return json.loads(raw.strip(), strict=False)
 
     # Streamlit AttrDict / Mapping
     return dict(raw)
