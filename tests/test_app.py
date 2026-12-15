@@ -272,15 +272,22 @@ class StreamlitAppTests(unittest.TestCase):
             self.assertEqual(len(at.dataframe[0].value), expected_regions)
             self.assertEqual(len(CALIFORNIA_WUI_PRESETS), 5)
 
-            # Page 2 (Regional Deep-Dive): stacked full-width cards with visible tables
+            # Page 2 (Regional Deep-Dive): stacked full-width cards with compact 3-row tables
             at.switch_page("app_pages/regional_deep_dive.py").run()
             self.assertFalse(at.exception, msg=f"Deep-Dive page raised: {at.exception}")
             self.assertEqual(len(at.metric), expected_regions * 3)
             self.assertEqual(len(at.echarts_chart), expected_regions * 2)
             self.assertEqual(len(at.dataframe), expected_regions)
+            self.assertEqual(len(at.dataframe[0].value), 3)
             self.assertEqual(len(at.dataframe[0].value.columns), 11)
 
-            # Toggle first region card to "All 18 model features" (21 columns total)
+            # Expand first region card to "All 10 days" and "All 18 model features" (21 cols)
+            at.segmented_control(key="feat_rows_0_Los Angeles Area").set_value(
+                "All 10 days"
+            ).run()
+            self.assertFalse(at.exception, msg=f"Row toggle raised: {at.exception}")
+            self.assertEqual(len(at.dataframe[0].value), 10)
+
             at.segmented_control(key="feat_cols_0_Los Angeles Area").set_value(
                 "All 18 model features"
             ).run()

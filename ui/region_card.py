@@ -202,11 +202,9 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
             (":material/wb_sunny: MODIS LST", f"{today_row['LST_C']:.1f}°C", f"NDVI {today_row['NDVI']:.2f}"),
             (":material/local_fire_department: 7d fires", f"{fire_info['count']}", "Within 25 km"),
         ]
-        for col, (lbl, val, sub) in zip(st.columns(6, gap="small"), snap_items):
-            with col, st.container(border=True, height="stretch"):
-                st.caption(lbl)
-                st.markdown(f"**{val}**")
-                st.caption(sub)
+        for i, (col, (lbl, val, sub)) in enumerate(zip(st.columns(6, gap="small"), snap_items)):
+            with col, st.container(border=True, height="stretch", key=f"wx_box_r{idx}_{i}"):
+                st.markdown(f":small[{lbl}]  \n**{val}**  \n:small[{sub}]")
 
         # 3-day daily probability and model confidence metric row
         day_cols = st.columns(len(forecast_df))
@@ -304,11 +302,18 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
                 ),
             )
 
-        # Always-visible 10-day environmental features table with 11-col / 18-col toggle
+        # Compact 3-day forecast table by default with toggles for 10 days & all 18 features
         with st.container(horizontal=True, vertical_alignment="center"):
             st.markdown(
-                "**:material/table_chart: 10-day environmental features**",
-                help="Switch between the 11 key daily weather/MODIS columns and all 18 raw/engineered XGBoost model features.",
+                "**:material/table_chart: Environmental features**",
+                help="Shows the 3 forecast days by default. Toggle to expand all 10 days or all 18 XGBoost features.",
+            )
+            row_mode = st.segmented_control(
+                "Table rows",
+                options=["3d forecast", "All 10 days"],
+                default="3d forecast",
+                key=f"feat_rows_{idx}_{loc.name}",
+                label_visibility="collapsed",
             )
             col_mode = st.segmented_control(
                 "Feature columns",
@@ -318,10 +323,11 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
                 label_visibility="collapsed",
             )
         selected_cols = ALL_MODEL_TABLE_COLS if col_mode == "All 18 model features" else FEATURE_TABLE_COLS
+        table_df = ts_df if row_mode == "All 10 days" else ts_df[ts_df["PERIOD"] == "Forecast"]
         st.dataframe(
-            ts_df[selected_cols],
+            table_df[selected_cols],
             hide_index=True,
             width="stretch",
             column_config=FEATURE_COLUMN_CONFIG,
-            alt=f"10-day historical and forecast weather and MODIS features for {loc.name}",
+            alt=f"Historical and forecast weather and MODIS features for {loc.name}",
         )

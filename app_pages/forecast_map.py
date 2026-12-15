@@ -35,7 +35,7 @@ if not active_locations:
     )
     st.stop()
 
-# Layout-first skeleton holds the boxwise clock/weather strip and KPI strip
+# Layout-first skeleton holds the weather & KPI strip while parallel loaders run
 with st.skeleton(height=210):
     location_results = score_locations(active_locations)
     # Compute today's statewide weather snapshot across active monitoring areas
@@ -56,11 +56,9 @@ with st.skeleton(height=210):
         (":material/air: Statewide avg wind", f"{avg_wind:.1f} mph", "10 m wind speed"),
         (":material/water_drop: Peak daily precip", f"{max_precip:.2f} in", "Open-Meteo forecast"),
     ]
-    for col, (label, val, sub) in zip(w_cols, weather_boxes):
-        with col, st.container(border=True, height="stretch"):
-            st.caption(label)
-            st.markdown(f"#### **{val}**")
-            st.caption(sub)
+    for i, (col, (label, val, sub)) in enumerate(zip(w_cols, weather_boxes)):
+        with col, st.container(border=True, height="stretch", key=f"wx_box_ca_{i}"):
+            st.markdown(f":small[{label}]  \n**{val}**  \n:small[{sub}]")
 
     render_kpi_strip(location_results)
 
