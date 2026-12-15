@@ -1,95 +1,106 @@
-"""wildfile.services.weather"""
+"""California Wildfire Forecast — Open-Meteo daily historical + forecast weather."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
 import requests
-from datetime import datetime, timedelta
+import streamlit as st
 
-def fetch_weather(lat, lon):
-    """
-    Fetch today's weather (same as before)
-    """
-    url = "https://api.open-meteo.com/v1/forecast"
-    params = {
-        "latitude": lat,
-        "longitude": lon,
-        "daily": [
-            "precipitation_sum",
-            "temperature_2m_max",
-            "temperature_2m_min",
-            "wind_speed_10m_max"
-        ],
-        "forecast_days": 1,
-        "timezone": "America/Los_Angeles"
-    }
+OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+DAILY_FIELDS = [
+    "precipitation_sum",
+    "temperature_2m_max",
+    "temperature_2m_min",
+    "wind_speed_10m_max",
+]
 
-    r = requests.get(url, params=params).json()
 
-    date = r["daily"]["time"][0]
-    dt = datetime.fromisoformat(date)
+def _convert_daily_record(
+    date_str: str,
+    precip_mm: float | None,
+    tmax_c: float | None,
+    tmin_c: float | None,
+    wind_kmh: float | None,
+    period: str,
+) -> dict[str, Any]:
+    """Convert Open-Meteo metric daily values into the model's US customary units."""
+    dt = datetime.fromisoformat(date_str)
+    precip_val = float(precip_mm) if precip_mm is not None else 0.0
+    tmax_val = float(tmax_c) if tmax_c is not None else 20.0
+    tmin_val = float(tmin_c) if tmin_c is not None else 10.0
+    wind_val = float(wind_kmh) if wind_kmh is not None else 0.0
 
-    precip_mm = r["daily"]["precipitation_sum"][0]
-    tmax_c = r["daily"]["temperature_2m_max"][0]
-    tmin_c = r["daily"]["temperature_2m_min"][0]
-    wind_kmh = r["daily"]["wind_speed_10m_max"][0]
-
-    precip_in = precip_mm / 25.4
-    tmax_f = (tmax_c * 9/5) + 32
-    tmin_f = (tmin_c * 9/5) + 32
-    wind_mph = wind_kmh * 0.621371
+    precip_in = precip_val / 25.4
+    tmax_f = (tmax_val * 9.0 / 5.0) + 32.0
+    tmin_f = (tmin_val * 9.0 / 5.0) + 32.0
+    wind_mph = wind_val * 0.621371
 
     return {
-        "DATE": date,
+        "DATE": date_str,
+        "PERIOD": period,
         "PRECIPITATION": round(precip_in, 3),
         "MAX_TEMP": round(tmax_f, 2),
         "MIN_TEMP": round(tmin_f, 2),
         "AVG_WIND_SPEED": round(wind_mph, 2),
         "DAY_OF_YEAR": dt.timetuple().tm_yday,
-        "MONTH": dt.month
+        "MONTH": dt.month,
     }
 
 
-def fetch_weather_forecast(lat, lon, days=3):
+def fetch_weather(lat: float, lon: float) -> dict[str, Any]:
+    """Fetch today's weather for ``(lat, lon)``."""
+    days = fetch_weather_forecast(lat, lon, days=1, past_days=0)
+    return days[0]
+
+
+@st.cache_data(ttl=1800, max_entries=128, show_spinner=False)
+def fetch_weather_forecast(
+    lat: float,
+    lon: float,
+    days: int = 3,
+    past_days: int = 7,
+) -> list[dict[str, Any]]:
+    """Fetch ``past_days`` historical + ``days`` forecast weather records in one call.
+
+    Returns a chronologically ordered list of dicts labeled ``PERIOD="Historical"``
+    or ``PERIOD="Forecast"`` in the exact units expected by the XGBoost model.
     """
-    Fetch a multi-day weather forecast (default 3 days)
-    Returns a list of dicts compatible with wildfire prediction
-    """
-    url = "https://api.open-meteo.com/v1/forecast"
     params = {
-        "latitude": lat,
-        "longitude": lon,
-        "daily": [
-            "precipitation_sum",
-            "temperature_2m_max",
-            "temperature_2m_min",
-            "wind_speed_10m_max"
-        ],
+        "latitude": round(float(lat), 4),
+        "longitude": round(float(lon), 4),
+        "daily": DAILY_FIELDS,
+        "past_days": past_days,
         "forecast_days": days,
-        "timezone": "America/Los_Angeles"
+        "timezone": "America/Los_Angeles",
     }
 
-    r = requests.get(url, params=params).json()
+    resp = requests.get(OPEN_METEO_URL, params=params, timeout=15)
+    resp.raise_for_status()
+    daily = resp.json()["daily"]
 
-    forecast_list = []
-    for i in range(days):
-        date = r["daily"]["time"][i]
-        dt = datetime.fromisoformat(date)
+    times = daily["time"]
+    precips = daily["precipitation_sum"]
+    tmaxs = daily["temperature_2m_max"]
+    tmins = daily["temperature_2m_min"]
+    winds = daily["wind_speed_10m_max"]
 
-        precip_mm = r["daily"]["precipitation_sum"][i]
-        tmax_c = r["daily"]["temperature_2m_max"][i]
-        tmin_c = r["daily"]["temperature_2m_min"][i]
-        wind_kmh = r["daily"]["wind_speed_10m_max"][i]
+    total = len(times)
+    forecast_start = max(0, total - days)
 
-        precip_in = precip_mm / 25.4
-        tmax_f = (tmax_c * 9/5) + 32
-        tmin_f = (tmin_c * 9/5) + 32
-        wind_mph = wind_kmh * 0.621371
+    records: list[dict[str, Any]] = []
+    for i in range(total):
+        period = "Historical" if i < forecast_start else "Forecast"
+        records.append(
+            _convert_daily_record(
+                date_str=times[i],
+                precip_mm=precips[i],
+                tmax_c=tmaxs[i],
+                tmin_c=tmins[i],
+                wind_kmh=winds[i],
+                period=period,
+            )
+        )
 
-        forecast_list.append({
-            "DATE": date,
-            "PRECIPITATION": round(precip_in, 3),
-            "MAX_TEMP": round(tmax_f, 2),
-            "MIN_TEMP": round(tmin_f, 2),
-            "AVG_WIND_SPEED": round(wind_mph, 2),
-            "DAY_OF_YEAR": dt.timetuple().tm_yday,
-            "MONTH": dt.month
-        })
-
-    return forecast_list
+    return records

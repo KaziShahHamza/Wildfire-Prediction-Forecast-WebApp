@@ -1,0 +1,105 @@
+# California Wildfire Forecast — dual light/dark editorial theme
+# Warm paper/charcoal tones with high-contrast ember accent and accessible chart palettes.
+
+[theme]
+font = "'Instrument Sans':https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap"
+headingFont = "'Fraunces':https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseFontSize = 14
+baseFontWeight = 400
+codeFontSize = "13px"
+headingFontSizes = ["32px", "22px", "17px", "15px", "14px", "12px"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.75rem"
+metricValueFontWeight = 600
+baseRadius = "medium"
+buttonRadius = "medium"
+showWidgetBorder = true
+showSidebarBorder = false
+linkUnderline = false
+paddingTop = "1rem"
+paddingBottom = "2.5rem"
+
+[theme.light]
+primaryColor = "#C2410C"
+backgroundColor = "#FBF9F4"
+secondaryBackgroundColor = "#F2EDE3"
+codeBackgroundColor = "#F2EDE3"
+textColor = "#1F1A14"
+linkColor = "#B23C0B"
+borderColor = "#E5DDCF"
+codeTextColor = "#4A4036"
+blueColor = "#0369A1"
+greenColor = "#15803D"
+yellowColor = "#B7791F"
+orangeColor = "#C2410C"
+redColor = "#B91C1C"
+violetColor = "#7C3AED"
+grayColor = "#6B6359"
+chartCategoricalColors = [
+    "#C2410C",
+    "#008A7B",
+    "#5B5BD6",
+    "#B7791F",
+    "#BE185D",
+    "#0369A1",
+    "#4D8A0C",
+    "#7C3AED",
+]
+chartSequentialColors = [
+    "#FBEEE4",
+    "#F7DCC8",
+    "#F0C2A1",
+    "#E7A377",
+    "#DC8350",
+    "#CF6532",
+    "#C2410C",
+    "#A13509",
+    "#802A07",
+    "#5F1F05",
+]
+dataframeBorderColor = "#E5DDCF"
+dataframeHeaderBackgroundColor = "#F5F0E7"
+dataframeHeaderTextColor = "#4A4036"
+
+[theme.dark]
+primaryColor = "#C8501E"
+backgroundColor = "#15130F"
+secondaryBackgroundColor = "#211D18"
+codeBackgroundColor = "#211D18"
+textColor = "#EEE8DE"
+linkColor = "#F0956A"
+borderColor = "#342E26"
+codeTextColor = "#D6CDBF"
+blueColor = "#3A9BDA"
+greenColor = "#4ADE80"
+yellowColor = "#FBBF24"
+orangeColor = "#FB923C"
+redColor = "#F87171"
+violetColor = "#A58BF0"
+grayColor = "#948B80"
+chartCategoricalColors = [
+    "#E0703A",
+    "#1E9E93",
+    "#7B76EE",
+    "#C08A1C",
+    "#E0558F",
+    "#3A9BDA",
+    "#6A9E2E",
+    "#9273E6",
+]
+chartSequentialColors = [
+    "#2A1A12",
+    "#3A2014",
+    "#4C2716",
+    "#612F18",
+    "#78391B",
+    "#91441F",
+    "#AD5226",
+    "#C9663A",
+    "#E08A5F",
+    "#F2B48F",
+]
+dataframeBorderColor = "#342E26"
+dataframeHeaderBackgroundColor = "#1B1814"
+dataframeHeaderTextColor = "#D6CDBF"
