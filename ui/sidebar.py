@@ -1,10 +1,9 @@
 """
-California Wildfire Forecast — sidebar controls and methodology panel.
+California Wildfire Forecast — shared sidebar monitoring controls.
 
-Renders the left sidebar containing the 5 California WUI region preset pills
+Renders the left sidebar containing the 5 California area preset pills
 (all selected by default), the custom California coordinate submission form,
-active custom-point management, and the probability / decision-margin / SHAP
-methodology guide.
+and active custom-point management shared across all multipage views.
 """
 
 from __future__ import annotations
@@ -82,24 +81,6 @@ def render_sidebar() -> list[Location]:
                 if st.button("Remove custom point", key="clear_custom_loc", width="stretch"):
                     st.session_state.custom_location = None
                     st.rerun()
-
-        st.divider()
-
-        # Model scoring and explainability reference inside the sidebar
-        with st.expander("How probability, margin & SHAP work", icon=":material/help:"):
-            st.markdown(
-                """
-This dashboard scores an 18-feature **XGBoost** classifier across a 10-day timeline
-(7 historical days + 3 forecast days) for each California location:
-
-- **Probability (`PROB`)**: Model-estimated likelihood of wildfire occurrence (`0–100%`).
-- **Decision margin**: `|PROB − 0.5| × 2 × 100%` — distance from the 50% decision boundary.
-- **Risk bands**: **Low** (`< 25%`), **Moderate** (`25–50%`), **High** (`≥ 50%`).
-- **SHAP drivers**: Exact `TreeExplainer` log-odds contributions for the peak forecast day.
-
-*Predictions are statistical approximations for research, not official fire alerts.*
-                """
-            )
 
     # Combine selected WUI presets with the optional custom location
     active_locations: list[Location] = [

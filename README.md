@@ -1,14 +1,17 @@
-# California Wildfire 3-Day Forecast (`v0.3.0`)
+# California Wildfire 3-Day Forecast (`v0.4.0`)
 
-A **Streamlit** web application powered by a pre-trained **XGBoost** classifier (`models/xgboost_wildfire_app.pkl`) that estimates 3-day wildfire occurrence probabilities across California Wildland-Urban Interface (WUI) regions using live 10-day meteorological data, MODIS satellite vegetation & land-surface temperature indices, 7-day active fire detections, and per-region **SHAP** feature explanations.
+A **Streamlit** multipage web application powered by a pre-trained **XGBoost** classifier (`models/xgboost_wildfire_app.pkl`) that estimates 3-day wildfire occurrence probabilities across California Wildland-Urban Interface (WUI) regions using live 10-day meteorological data, MODIS satellite vegetation & land-surface temperature indices, 7-day active fire detections, and per-region **SHAP** feature explanations.
 
 ---
 
-## Key Features (`v0.3.0`)
+## Key Features (`v0.4.0`)
 
-- **All 5 California WUI Presets Loaded by Default + Custom Coordinates:** Automatically monitors all five curated WUI zones (*LA Foothills / Angeles NF*, *Napa / Sonoma Foothills*, *Santa Barbara Foothills*, *Shasta / Redding WUI*, *East Bay Hills*) on initial load, with sidebar controls to toggle zones or add any custom California `(Latitude, Longitude)` point.
-- **Dynamic Geographic Risk Map:** Multi-layer PyDeck map rendering true meter-scale buffers without pixel-cap shrinking when zoomed in (**25 km** FIRMS active-fire outer ring + **5 km** MODIS inner ring + center anchor pin), plus interactive **Focus region**, **Forecast horizon** (`Peak`, `Day 1`, `Day 2`, `Day 3`), and **Layers** toggles.
-- **Sidebar + Layout-First Dashboard Skeleton:** Clean left sidebar for controls and methodology, layout-first `st.skeleton` loading, top KPI strip, full-width map, and 2-column region cards.
+- **3-Page `st.navigation` Architecture (`app_pages/`):**
+  - **Live Forecast & Map** (`app_pages/forecast_map.py`) — Top KPI strip, full-width dynamic PyDeck map, and sortable 3-day regional risk summary table.
+  - **Regional Deep-Dive** (`app_pages/regional_deep_dive.py`) — Full-width stacked region cards with side-by-side **10-day probability trend** + **Top risk drivers (SHAP)** charts and an always-visible 10-day environmental features table.
+  - **How It Works & Model Guide** (`app_pages/methodology.py`) — Data pipeline overview, risk bands, decision margin formula, SHAP guide, 18-feature XGBoost schema table, and research disclaimer.
+- **Globally Recognizable California Areas + Custom Coordinates:** Loads all 5 California monitoring areas by default (*Los Angeles Area*, *San Francisco Bay Area*, *Napa Valley*, *Santa Barbara Coast*, *Northern California (Redding)*) with sidebar controls to toggle areas or add any custom California `(Latitude, Longitude)` point.
+- **Dynamic Geographic Risk Map:** Multi-layer PyDeck map rendering true meter-scale buffers without pixel-cap shrinking when zoomed in (**25 km** FIRMS active-fire outer ring + **5 km** MODIS inner ring + center anchor pin), plus inline **25 km / 5 km buffer pills**, **Focus region** (`zoom=9.0`), and **Forecast horizon** (`Peak`, `Day 1`, `Day 2`, `Day 3`).
 - **10-Day Timeline (7d History + 3d Forecast):** Fetches `past_days=7` + `forecast_days=3` from Open-Meteo in one request and computes stateless, date-deduplicated rolling features in memory (zero CSV mutation).
 - **Zero-Key Active Fire Detection & Cloud-Robust MODIS:** Queries Google Earth Engine's `FIRMS` (`T21`) collection by default (`FIRMS_MAP_KEY` optional) and 5 km buffered recent MODIS mosaics (`MOD13Q1`, `MOD11A1`) with a °F → °C air-temperature fallback.
 - **SHAP Feature Explanations:** Cached `shap.TreeExplainer` renders per-region top log-odds risk drivers for each region's peak forecast day.
@@ -20,11 +23,13 @@ A **Streamlit** web application powered by a pre-trained **XGBoost** classifier 
 
 | Layer | File | Source / Purpose |
 | :--- | :--- | :--- |
-| **UI Entrypoint** | `app.py` | Slim layout-first Streamlit entrypoint with `st.skeleton` loading |
-| **Sidebar UI** | `ui/sidebar.py` | 5 WUI preset pills, custom California coordinate form, methodology guide |
-| **Dynamic Map UI** | `ui/map_view.py` | Interactive region focus, `Peak / Day 1..3` switcher, and 25 km / 5 km layer toggles |
-| **Region Cards UI** | `ui/region_card.py` | Top KPI strip, 3-day metrics, 10-day ECharts trend, SHAP bar chart, feature table |
-| **Locations & Map** | `services/locations.py` | Curated California WUI presets, risk-band classification, unclamped PyDeck builder |
+| **Multipage Router** | `app.py` | Slim `st.navigation` + `st.Page` router with shared sidebar controls |
+| **Pages** | `app_pages/` | `forecast_map.py`, `regional_deep_dive.py`, and `methodology.py` |
+| **Sidebar UI** | `ui/sidebar.py` | 5 California area preset pills and custom coordinate form |
+| **Dynamic Map UI** | `ui/map_view.py` | Interactive region focus, `Peak / Day 1..3` switcher, and inline 25 km / 5 km pills |
+| **Region Cards UI** | `ui/region_card.py` | Top KPI strip, summary table, full-width region cards (side-by-side Trend + SHAP + visible table) |
+| **Scoring Pipeline** | `services/scoring.py` | Shared multi-location weather/MODIS/FIRMS + XGBoost + SHAP orchestration |
+| **Locations & Map** | `services/locations.py` | California area presets, risk-band classification, unclamped PyDeck builder |
 | **Weather** | `services/weather.py` | **Open-Meteo API** (`/v1/forecast`, `past_days=7`, `forecast_days=3`, `America/Los_Angeles`) |
 | **Satellite Indices** | `services/modis.py` | **Google Earth Engine** 5 km buffered mosaics (`MOD13Q1`, `MOD11A1`) + cloud service-account init |
 | **Active Fires** | `services/fire.py` | **Google Earth Engine `FIRMS`** (`T21`) over past 7 days (~25 km), with optional `FIRMS_MAP_KEY` override |
@@ -86,4 +91,4 @@ Run the automated unit, hygiene, and `AppTest` suite:
 ## Git & Release Hygiene
 
 - **`main` is protected:** All work is developed on feature/fix branches and merged via Pull Requests.
-- **Release Milestones:** `v0.0.1-xgboost` → `v0.1.0-baseline` → `v0.2.0` → `v0.3.0`.
+- **Release Milestones:** `v0.0.1-xgboost` → `v0.1.0-baseline` → `v0.2.0` → `v0.3.0` → `v0.4.0`.

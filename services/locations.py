@@ -33,42 +33,42 @@ class Location:
     description: str
 
 
-# Curated California WUI presets with representative wildland vegetation cover
+# Curated California WUI presets with globally recognizable area names
 CALIFORNIA_WUI_PRESETS: dict[str, Location] = {
-    "LA Foothills / Angeles NF": Location(
-        name="LA Foothills / Angeles NF",
+    "Los Angeles Area": Location(
+        name="Los Angeles Area",
         lat=34.22,
         lon=-118.17,
         region="Southern California",
         description="San Gabriel Mountain foothills bordering Altadena and La Cañada Flintridge.",
     ),
-    "Napa / Sonoma Foothills": Location(
-        name="Napa / Sonoma Foothills",
+    "San Francisco Bay Area": Location(
+        name="San Francisco Bay Area",
+        lat=37.88,
+        lon=-122.22,
+        region="San Francisco Bay Area",
+        description="Diablo winds corridor along the Berkeley and Oakland hills.",
+    ),
+    "Napa Valley": Location(
+        name="Napa Valley",
         lat=38.50,
         lon=-122.47,
         region="North Bay",
         description="Mayacamas and Napa Valley wildland-urban interface.",
     ),
-    "Santa Barbara Foothills": Location(
-        name="Santa Barbara Foothills",
+    "Santa Barbara Coast": Location(
+        name="Santa Barbara Coast",
         lat=34.46,
         lon=-119.71,
         region="Central Coast",
         description="Santa Ynez Mountain front country above Santa Barbara.",
     ),
-    "Shasta / Redding WUI": Location(
-        name="Shasta / Redding WUI",
+    "Northern California (Redding)": Location(
+        name="Northern California (Redding)",
         lat=40.63,
         lon=-122.49,
         region="Northern California",
         description="Whiskeytown–Shasta–Trinity foothills west of Redding.",
-    ),
-    "East Bay Hills (Oakland/Berkeley)": Location(
-        name="East Bay Hills (Oakland/Berkeley)",
-        lat=37.88,
-        lon=-122.22,
-        region="San Francisco Bay Area",
-        description="Diablo winds corridor along the Berkeley and Oakland hills.",
     ),
 }
 
@@ -145,7 +145,7 @@ def build_risk_map_deck(
     if not focused.empty:
         center_lat = float(focused.iloc[0]["lat"])
         center_lon = float(focused.iloc[0]["lon"])
-        zoom = 9.5
+        zoom = 9.0
     else:
         center_lat = float(df["lat"].mean()) if not df.empty else 37.3
         center_lon = float(df["lon"].mean()) if not df.empty else -120.5
