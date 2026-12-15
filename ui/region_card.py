@@ -220,7 +220,7 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
         ca_clock = datetime.now(ZoneInfo("America/Los_Angeles")).strftime("%a, %b %d · %I:%M %p %Z")
         today_row = forecast_df.iloc[0] if not forecast_df.empty else ts_df.iloc[-1]
         st.markdown(
-            f":material/schedule: **{ca_clock}** · "
+            f"##### :material/schedule: **{ca_clock}** · "
             f":material/thermostat: **{today_row['MAX_TEMP']:.0f}°F / {today_row['MIN_TEMP']:.0f}°F** · "
             f":material/air: **{today_row['AVG_WIND_SPEED']:.1f} mph** · "
             f":material/water_drop: **{today_row['PRECIPITATION']:.2f} in** · "

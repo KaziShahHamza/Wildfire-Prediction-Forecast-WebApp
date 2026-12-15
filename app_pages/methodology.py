@@ -36,7 +36,15 @@ FEATURE_SCHEMA_ROWS = [
 
 st.title(":material/menu_book: How it works & model guide", anchor=False)
 st.caption(
-    "End-to-end live data architecture, unit conversion pipeline, 18-feature XGBoost model, and SHAP explainability."
+    "End-to-end live data architecture, satellite & weather sources, unit conversion pipeline, and 18-feature XGBoost model."
+)
+
+# Prominent yellow research disclaimer at the top of the guide
+st.warning(
+    "Predictions are statistical approximations built for research and educational exploration, "
+    "not official emergency fire alerts. Always follow CAL FIRE and local emergency agencies.",
+    title="Research disclaimer",
+    icon=":material/warning:",
 )
 
 # End-to-end architecture SVG diagram
@@ -46,11 +54,40 @@ with st.container(border=True):
         "assets/architecture.svg",
         width="stretch",
         alt=(
-            "End-to-end architecture diagram showing Open-Meteo, MODIS Google Earth Engine, "
-            "and NASA FIRMS feeding live unit conversion and 18-feature engineering into "
-            "the XGBoost classifier and SHAP TreeExplainer dashboard outputs"
+            "End-to-end architecture diagram showing Open-Meteo, NASA MODIS satellite, "
+            "and NASA FIRMS satellite feeding live unit conversion and 18-feature engineering "
+            "into the XGBoost classifier and SHAP TreeExplainer dashboard outputs"
         ),
     )
+
+# Plain-language explanation of each live satellite and weather data source
+st.subheader(":material/satellite_alt: Data sources explained", anchor=False)
+d1, d2, d3 = st.columns(3, gap="medium")
+with d1:
+    with st.container(border=True, height="stretch"):
+        st.markdown("**:material/cloud: Open-Meteo Weather API**")
+        st.markdown(
+            "An open-source meteorological API combining NOAA, ECMWF, and DWD weather models. "
+            "It supplies daily 2 m max/min air temperature, precipitation, and 10 m wind speed "
+            "across the past 7 historical days plus the next 3 forecast days."
+        )
+with d2:
+    with st.container(border=True, height="stretch"):
+        st.markdown("**:material/satellite_alt: NASA MODIS Satellite**")
+        st.markdown(
+            "The *Moderate Resolution Imaging Spectroradiometer* aboard NASA's **Terra & Aqua** "
+            "Earth-observing satellites (queried via Google Earth Engine). Provides 5 km buffered "
+            "vegetation greenness (**NDVI / EVI**, `MOD13Q1`) and daytime land surface temperature "
+            "(**LST**, `MOD11A1`)."
+        )
+with d3:
+    with st.container(border=True, height="stretch"):
+        st.markdown("**:material/local_fire_department: NASA FIRMS Satellite**")
+        st.markdown(
+            "NASA's *Fire Information for Resource Management System* detects active thermal "
+            "wildfire hotspots (`T21`) in near-real time from **MODIS & VIIRS** satellites. "
+            "We count all detections within ~25 km over the past 7 days (`fire_last_7`)."
+        )
 
 # 4-step live pipeline walkthrough
 st.subheader(":material/bolt: Step-by-step live execution", anchor=False)
@@ -115,12 +152,4 @@ st.dataframe(
         "Description": st.column_config.TextColumn("Description"),
     },
     alt="Table of all 18 XGBoost input features, expected units, feature importances, and descriptions",
-)
-
-# Research disclaimer
-st.info(
-    "Predictions are statistical approximations built for research and educational exploration, "
-    "not official emergency fire alerts. Always follow CAL FIRE and local emergency agencies.",
-    title="Research disclaimer",
-    icon=":material/info:",
 )

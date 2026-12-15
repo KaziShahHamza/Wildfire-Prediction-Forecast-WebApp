@@ -278,13 +278,23 @@ class StreamlitAppTests(unittest.TestCase):
             self.assertEqual(len(at.metric), expected_regions * 3)
             self.assertEqual(len(at.echarts_chart), expected_regions * 2)
             self.assertEqual(len(at.dataframe), expected_regions)
+            self.assertEqual(len(at.dataframe[0].value.columns), 11)
 
-            # Page 3 (How It Works & Model Guide): 18-feature schema + disclaimer
+            # Toggle first region card to "All 18 model features" (21 columns total)
+            at.segmented_control(key="feat_cols_0_Los Angeles Area").set_value(
+                "All 18 model features"
+            ).run()
+            self.assertFalse(at.exception, msg=f"Feature toggle raised: {at.exception}")
+            self.assertEqual(len(at.dataframe[0].value.columns), 21)
+
+            # Page 3 (How It Works & Model Guide): 18-feature schema + yellow warning disclaimer
             at.switch_page("app_pages/methodology.py").run()
             self.assertFalse(at.exception, msg=f"Methodology page raised: {at.exception}")
             self.assertEqual(len(at.dataframe), 1)
             self.assertEqual(len(at.dataframe[0].value), 18)
-            self.assertEqual(len(at.info), 1)
+            self.assertEqual(len(at.warning), 1)
+            self.assertTrue((REPO_ROOT / "assets" / "logo.svg").exists())
+            self.assertTrue((REPO_ROOT / "assets" / "architecture.svg").exists())
 
 
 if __name__ == "__main__":
