@@ -183,7 +183,7 @@ class FeaturePipelineTests(unittest.TestCase):
         map_df = pd.DataFrame(
             [
                 {
-                    "name": "LA Foothills / Angeles NF",
+                    "name": "Los Angeles Area",
                     "lat": 34.22,
                     "lon": -118.17,
                     "prob_pct": 14.2,
@@ -195,9 +195,9 @@ class FeaturePipelineTests(unittest.TestCase):
                 }
             ]
         )
-        deck = build_risk_map_deck(map_df, focus_location="LA Foothills / Angeles NF")
+        deck = build_risk_map_deck(map_df, focus_location="Los Angeles Area")
         self.assertEqual(len(deck.layers), 3)
-        self.assertEqual(deck.initial_view_state.zoom, 9.5)
+        self.assertEqual(deck.initial_view_state.zoom, 9.0)
         self.assertIsNone(getattr(deck.layers[0], "radius_max_pixels", None))
         self.assertIsNone(getattr(deck.layers[1], "radius_max_pixels", None))
         # Ensure PyDeck does not emit a broken "@@=meters" accessor string
@@ -252,7 +252,7 @@ class StreamlitAppTests(unittest.TestCase):
             self.assertEqual(len(at.echarts_chart), len(DEFAULT_PRESET_NAMES) * 2)
 
             # Exercise dynamic map focus selector and forecast horizon switcher
-            at.selectbox(key="map_focus_region").select("LA Foothills / Angeles NF").run()
+            at.selectbox(key="map_focus_region").select("Los Angeles Area").run()
             self.assertFalse(at.exception, msg=f"Map focus raised: {at.exception}")
 
             at.segmented_control(key="map_day_horizon").set_value("Day 2").run()
