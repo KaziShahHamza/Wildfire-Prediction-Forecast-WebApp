@@ -32,16 +32,16 @@
 
 ---
 
-### Commit 2 — `fix(modis,features): fix LST_C Celsius conversion and buffer MODIS GEE queries`
+### Commit 2 — `fix(modis,features): fix LST_C Celsius conversion, buffer MODIS GEE queries, and add cloud service-account init`
 - **Files:** `services/modis.py`, `services/features.py`
 - **Changes:**
-  - Move `ee.Initialize(project="wildfire-prediction-477513")` into an idempotent initializer function instead of top-level import side effect.
+  - Move `ee.Initialize(project="wildfire-prediction-477513")` into an idempotent initializer function instead of top-level import side effect, with cloud-ready fallback to `ee.ServiceAccountCredentials` (reading from `st.secrets["GEE_SERVICE_ACCOUNT"]` or env var) for Streamlit Community Cloud / Render deployment.
   - Buffer query points (`point.buffer(5000)`) and filter MODIS collections (`MOD13Q1`, `MOD11A1`) to a recent lookback window (e.g., last 30 days) so cloudy single pixels don't return `None` or outdated imagery.
   - Fix the `LST_C` fallback in `services/features.py` to convert Fahrenheit air temperatures to Celsius:
     ```python
     (((row["MAX_TEMP"] + row["MIN_TEMP"]) / 2.0) - 32.0) * (5.0 / 9.0)
     ```
-- **Verification:** Confirm `LST_C` for California regions falls in realistic Celsius ranges (`~10–35 °C`) even when `LST_Day_1km` is masked.
+- **Verification:** Confirm `LST_C` for California regions falls in realistic Celsius ranges (`~10–35 °C`) even when `LST_Day_1km` is masked, and verify local GEE init still works seamlessly.
 
 ---
 
@@ -106,5 +106,5 @@
   - Replace raw `unsafe_allow_html=True` cards/tables and deprecated `use_container_width=True` with native Streamlit layout (`st.container(border=True)`, `st.metric`, `st.badge`, `st.dataframe` with `st.column_config`, `width="stretch"`).
   - Fix the duplicate `Latest Environmental Features` header, column indentation bug, and misleading `Confidence: 100.0%` copy (replace or clarify as *Decision Margin / Extremity* with 1-decimal precision and consistent formula docs).
   - Upgrade the trend chart to plot the full **10-day timeline (past 7 days historical + 3-day forecast)** so historical context and forecast trajectory appear together.
-  - Update `README.md` to document the completed `v0.2.0` features, WUI presets, SHAP explainability, and 10-day forecast architecture.
-  - Add `.streamlit/config.toml` theme and automated smoke/unit tests (`st.testing.v1.AppTest` + feature pipeline tests), verify via the running Streamlit server, merge `fix/v0.2-pipeline` into `main` (never committing directly to `main`), and tag **`v0.2.0`**.
+  - Update `README.md` to document the completed `v0.2.0` features, WUI presets, SHAP explainability, 10-day forecast architecture, and Streamlit Community Cloud / Render deployment instructions (`GEE_SERVICE_ACCOUNT` secret setup).
+  - Add `.streamlit/config.toml` theme and automated smoke/unit tests (`st.testing.v1.AppTest` + feature pipeline tests), verify via the running Streamlit server, open PR #2 (`fix/v0.2-pipeline` → `main` via `github-mcp-server`), merge into `main`, tag **`v0.2.0`**, and deploy live.

@@ -82,8 +82,10 @@ Follow the installed Streamlit agent skill (`.agents/skills/developing-with-stre
 ## 6. Git & Release Hygiene
 
 - **Protected `main` Branch Policy:**
-  - **Never commit directly to `main`.** All changes must be developed on short-lived feature/fix/docs branches (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`) and integrated into `main` via a merge or Pull Request.
-  - A local `.git/hooks/pre-commit` hook blocks direct commits on `main` (while still permitting merges from feature branches). On GitHub, enable **Branch Protection** on `main` (*Require a pull request before merging*) once pushed.
+  - **Never commit directly to `main`.** All changes must be developed on short-lived feature/fix/docs branches (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`) and integrated into `main` via a Pull Request (use `github-mcp-server` to open PRs).
+  - A local `.git/hooks/pre-commit` hook blocks direct commits on `main` (while still permitting merges from feature branches). GitHub Branch Protection is intentionally left off.
+- **Deployment & Cloud Auth:**
+  - Local GEE auth uses `earthengine authenticate` + `wildfire-prediction-477513`; cloud deployments (Streamlit Community Cloud / Render) should initialize Earth Engine via `ee.ServiceAccountCredentials` from `st.secrets["GEE_SERVICE_ACCOUNT"]` or env var.
 - **Archived Branches:** Historical/legacy branches are preserved under the `archive/*` namespace (e.g., `archive/main-v0`, `archive/feature_01`, `archive/feature_10`) rather than deleted, keeping active branch lists clean without losing history.
 - **Ignored Paths:** Never commit `venv/`, `__pycache__/`, `*.py[cod]`, `.streamlit/secrets.toml`, `.agents/skills/developing-with-streamlit`, or `.claude/skills/developing-with-streamlit`.
 - **Atomic Commits & Tags:** Keep commits scoped to a single logical layer (`fix(...)`, `feat(...)`, `perf(...)`, `refactor(...)`, `docs(...)`, `test(...)`) and tag verified milestones (`v0.0.1-xgboost`, `v0.1.0-baseline`, `v0.2.0`).
