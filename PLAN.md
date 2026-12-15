@@ -100,10 +100,11 @@
 
 ---
 
-### Commit 8 — `refactor(ui,test): modernize Streamlit dashboard, 10-day trend chart, and add AppTest suite`
-- **Files:** `app.py`, `.streamlit/config.toml` *(new)*, `tests/test_app.py` *(new)*
+### Commit 8 — `refactor(ui,test,docs): modernize Streamlit dashboard, 10-day trend chart, update README, and add AppTest suite`
+- **Files:** `app.py`, `README.md`, `.streamlit/config.toml` *(new)*, `tests/test_app.py` *(new)*
 - **Changes:**
   - Replace raw `unsafe_allow_html=True` cards/tables and deprecated `use_container_width=True` with native Streamlit layout (`st.container(border=True)`, `st.metric`, `st.badge`, `st.dataframe` with `st.column_config`, `width="stretch"`).
   - Fix the duplicate `Latest Environmental Features` header, column indentation bug, and misleading `Confidence: 100.0%` copy (replace or clarify as *Decision Margin / Extremity* with 1-decimal precision and consistent formula docs).
   - Upgrade the trend chart to plot the full **10-day timeline (past 7 days historical + 3-day forecast)** so historical context and forecast trajectory appear together.
-  - Add `.streamlit/config.toml` theme and automated smoke/unit tests (`st.testing.v1.AppTest` + feature pipeline tests), verify via the running Streamlit server, and tag **`v0.2.0`**.
+  - Update `README.md` to document the completed `v0.2.0` features, WUI presets, SHAP explainability, and 10-day forecast architecture.
+  - Add `.streamlit/config.toml` theme and automated smoke/unit tests (`st.testing.v1.AppTest` + feature pipeline tests), verify via the running Streamlit server, merge `fix/v0.2-pipeline` into `main` (never committing directly to `main`), and tag **`v0.2.0`**.
