@@ -20,6 +20,7 @@ from services.locations import (
     classify_risk,
 )
 from services.model import get_feature_names, predict_fire, predict_fire_series
+from services.modis import _load_service_account_info
 from services.weather import _convert_daily_record
 
 
@@ -125,6 +126,40 @@ class FeaturePipelineTests(unittest.TestCase):
         option, chart_df = build_shap_bar_option(shap_out["top_drivers"])
         self.assertEqual(len(chart_df), 8)
         self.assertIn("dataset", option)
+
+    def test_gee_secrets_supports_gee_credentials_and_table_formats(self) -> None:
+        sample_json = (
+            '{\n'
+            '  "type": "service_account",\n'
+            '  "project_id": "wildfire-prediction-477513",\n'
+            '  "client_email": "wildfire-stremlit@wildfire-prediction-477513.iam.gserviceaccount.com",\n'
+            '  "private_key": "-----BEGIN PRIVATE KEY-----\\nFAKE\\n-----END PRIVATE KEY-----\\n"\n'
+            '}'
+        )
+        with patch("streamlit.secrets", {"GEE": {"credentials": sample_json}}):
+            info = _load_service_account_info()
+            self.assertIsNotNone(info)
+            assert info is not None
+            self.assertEqual(info["project_id"], "wildfire-prediction-477513")
+            self.assertEqual(
+                info["client_email"],
+                "wildfire-stremlit@wildfire-prediction-477513.iam.gserviceaccount.com",
+            )
+            self.assertIn("BEGIN PRIVATE KEY", info["private_key"])
+
+        with patch(
+            "streamlit.secrets",
+            {
+                "GEE_SERVICE_ACCOUNT": {
+                    "project_id": "wildfire-prediction-477513",
+                    "client_email": "sa@wildfire-prediction-477513.iam.gserviceaccount.com",
+                }
+            },
+        ):
+            info2 = _load_service_account_info()
+            self.assertIsNotNone(info2)
+            assert info2 is not None
+            self.assertEqual(info2["client_email"], "sa@wildfire-prediction-477513.iam.gserviceaccount.com")
 
 
 class StreamlitAppTests(unittest.TestCase):

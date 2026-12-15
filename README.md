@@ -88,17 +88,22 @@ Because cloud hosts cannot run interactive `earthengine authenticate`, `services
 1. In Google Cloud Console (project `wildfire-prediction-477513`), create a Service Account with **Earth Engine Resource Viewer** access and download its JSON key.
 2. **Streamlit Community Cloud:**
    - Connect `KaziShahHamza/Wildfire-Prediction-Forecast-WebApp` (`main` branch, entrypoint `app.py`).
-   - Add the service account JSON to **App Settings → Secrets**:
+   - Add the service account JSON to **App Settings → Secrets** using either `[GEE]` with a `credentials` JSON string (recommended):
      ```toml
-     [GEE_SERVICE_ACCOUNT]
-     type = "service_account"
-     project_id = "wildfire-prediction-477513"
-     private_key_id = "..."
-     private_key = "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-     client_email = "...@wildfire-prediction-477513.iam.gserviceaccount.com"
-     client_id = "..."
-     token_uri = "https://oauth2.googleapis.com/token"
+     [GEE]
+     credentials = '''
+     {
+       "type": "service_account",
+       "project_id": "wildfire-prediction-477513",
+       "private_key_id": "...",
+       "private_key": "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n",
+       "client_email": "...@wildfire-prediction-477513.iam.gserviceaccount.com",
+       "client_id": "...",
+       "token_uri": "https://oauth2.googleapis.com/token"
+     }
+     '''
      ```
+     or a `[GEE_SERVICE_ACCOUNT]` TOML table.
    - *(Optional)* Add `FIRMS_MAP_KEY = "your_key"` in the same Secrets panel.
 3. **Render (Web Service):**
    - Build command: `pip install -r requirements.txt`
