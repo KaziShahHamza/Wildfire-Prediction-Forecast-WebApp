@@ -1,9 +1,10 @@
 """
 California Wildfire Forecast — Page 3: How It Works & Model Guide.
 
-Explains the 18-feature XGBoost schema and units, the Open-Meteo / MODIS /
-FIRMS data pipeline, wildfire risk bands, decision margin formula, SHAP
-TreeExplainer attribution, and research disclaimer.
+Explains the end-to-end live architecture (with `assets/architecture.svg`),
+the 4-step live data fetching, unit conversion, rolling feature engineering,
+and XGBoost + SHAP inference pipeline, risk bands, model confidence formula,
+the 18-feature XGBoost schema table, and research disclaimer.
 """
 
 from __future__ import annotations
@@ -33,79 +34,122 @@ FEATURE_SCHEMA_ROWS = [
     {"#": 18, "Feature": "roll_evi_3", "Unit / Encoding": "Scaled float", "Importance (%)": 2.61, "Description": "3-day chronological rolling mean EVI"},
 ]
 
-st.title("How it works & model guide", anchor=False)
+st.title(":material/menu_book: How it works & model guide", anchor=False)
 st.caption(
-    "Data sources, 18-feature XGBoost pipeline, risk classification bands, and SHAP explainability."
+    "End-to-end live data architecture, satellite & weather sources, unit conversion pipeline, and 18-feature XGBoost model."
 )
 
-# Data pipeline overview in 3 balanced cards
-st.subheader("Live data pipeline", anchor=False)
-col_weather, col_modis, col_firms = st.columns(3, gap="medium")
-with col_weather:
+# Prominent yellow research disclaimer at the top of the guide
+st.warning(
+    "Predictions are statistical approximations built for research and educational exploration, "
+    "not official emergency fire alerts. Always follow CAL FIRE and local emergency agencies.",
+    title="Research disclaimer",
+    icon=":material/warning:",
+)
+
+# End-to-end architecture SVG diagram
+st.subheader(":material/account_tree: Live prediction architecture", anchor=False)
+with st.container(border=True):
+    st.image(
+        "assets/architecture.svg",
+        width="stretch",
+        alt=(
+            "End-to-end architecture diagram showing Open-Meteo, NASA MODIS satellite, "
+            "and NASA FIRMS satellite feeding live unit conversion and 18-feature engineering "
+            "into the XGBoost classifier and SHAP TreeExplainer dashboard outputs"
+        ),
+    )
+
+# Plain-language explanation of each live satellite and weather data source
+st.subheader(":material/satellite_alt: Data sources explained", anchor=False)
+d1, d2, d3 = st.columns(3, gap="medium")
+with d1:
     with st.container(border=True, height="stretch"):
-        st.markdown("**Open-Meteo weather**")
+        st.markdown("**:material/cloud: Open-Meteo Weather API**")
         st.markdown(
-            "Fetches a stateless 10-day daily series (`past_days=7` + `forecast_days=3`, "
-            "`America/Los_Angeles`) for temperature, precipitation, and wind speed, then "
-            "computes 3-day and 7-day chronological rolling means."
+            "An open-source meteorological API combining NOAA, ECMWF, and DWD weather models. "
+            "It supplies daily 2 m max/min air temperature, precipitation, and 10 m wind speed "
+            "across the past 7 historical days plus the next 3 forecast days."
         )
-with col_modis:
+with d2:
     with st.container(border=True, height="stretch"):
-        st.markdown("**MODIS satellite (5 km buffer)**")
+        st.markdown("**:material/satellite_alt: NASA MODIS Satellite**")
         st.markdown(
-            "Queries Google Earth Engine `MOD13Q1` (NDVI/EVI) and `MOD11A1` (daytime LST in °C) "
-            "over a 5 km buffered mosaic to stay resilient to single-pixel cloud cover."
+            "The *Moderate Resolution Imaging Spectroradiometer* aboard NASA's **Terra & Aqua** "
+            "Earth-observing satellites (queried via Google Earth Engine). Provides 5 km buffered "
+            "vegetation greenness (**NDVI / EVI**, `MOD13Q1`) and daytime land surface temperature "
+            "(**LST**, `MOD11A1`)."
         )
-with col_firms:
+with d3:
     with st.container(border=True, height="stretch"):
-        st.markdown("**NASA FIRMS active fires (25 km)**")
+        st.markdown("**:material/local_fire_department: NASA FIRMS Satellite**")
         st.markdown(
-            "Counts active fire detections (`T21`) within a ~25 km radius over the past 7 days "
-            "via Google Earth Engine `FIRMS` (or optional `FIRMS_MAP_KEY` REST override)."
+            "NASA's *Fire Information for Resource Management System* detects active thermal "
+            "wildfire hotspots (`T21`) in near-real time from **MODIS & VIIRS** satellites. "
+            "We count all detections within ~25 km over the past 7 days (`fire_last_7`)."
         )
 
-# Risk bands, decision margin, and SHAP explanation
-st.subheader("Probability, risk bands, decision margin & SHAP", anchor=False)
-left_col, right_col = st.columns(2, gap="medium")
-with left_col:
+# 4-step live pipeline walkthrough
+st.subheader(":material/bolt: Step-by-step live execution", anchor=False)
+s1, s2 = st.columns(2, gap="medium")
+with s1:
     with st.container(border=True, height="stretch"):
-        st.markdown("**Risk bands & decision margin**")
+        st.markdown("**:material/cloud_download: 1. Live data fetching (cached 1 hr)**")
         st.markdown(
-            "- **Low risk:** probability `< 25%`\n"
-            "- **Moderate risk:** probability `25% – 50%`\n"
-            "- **High risk:** probability `≥ 50%`\n"
-            "- **Decision margin:** `|PROB − 0.5| × 2 × 100%` — measures how far the "
-            "predicted probability sits from the 50% classification boundary."
+            "- **Open-Meteo (`/v1/forecast`):** Pulls `past_days=7` + `forecast_days=3` "
+            "in `America/Los_Angeles` timezone.\n"
+            "- **MODIS via Earth Engine (`5 km` buffer):** Queries recent `MOD13Q1` (NDVI/EVI) "
+            "and `MOD11A1` (daytime LST) mosaics to stay cloud-robust.\n"
+            "- **NASA FIRMS (`25 km` buffer):** Counts active `T21` thermal fire detections "
+            "over the past 7 days."
         )
-with right_col:
     with st.container(border=True, height="stretch"):
-        st.markdown("**SHAP feature attribution**")
+        st.markdown("**:material/calculate: 3. Stateless 10-day rolling features**")
         st.markdown(
-            "Each region's peak forecast day is explained with exact `shap.TreeExplainer` "
-            "log-odds contributions. Positive values (red) push predicted wildfire risk higher; "
-            "negative values (blue) push predicted risk lower relative to the model's base rate."
+            "All 10 daily rows are sorted chronologically and deduplicated by `DATE` in memory "
+            "(zero CSV mutation). The pipeline then derives `TEMP_RANGE`, `SEASON`, `dryness`, "
+            "7-day rolling weather means (`roll_precip_7`, `roll_wind_7`, `roll_temp_range_7`), "
+            "and 3-day rolling vegetation means (`roll_ndvi_3`, `roll_evi_3`)."
+        )
+with s2:
+    with st.container(border=True, height="stretch"):
+        st.markdown("**:material/swap_horiz: 2. Live unit conversion**")
+        st.markdown(
+            "The pre-trained XGBoost model expects exact training units:\n"
+            "- Air temperatures converted `°C → °F` (`°C × 9/5 + 32`)\n"
+            "- Precipitation converted `mm → inches` (`mm / 25.4`)\n"
+            "- Wind speed converted `km/h → mph` (`km/h × 0.621371`)\n"
+            "- MODIS `LST_C` kept in **°C** (`raw × 0.02 − 273.15`, with °F → °C air-temp fallback)."
+        )
+    with st.container(border=True, height="stretch"):
+        st.markdown("**:material/psychology: 4. XGBoost inference & SHAP**")
+        st.markdown(
+            "- **Probability (`PROB`):** Batch-scored across all 10 days by `XGBClassifier`.\n"
+            "- **Risk bands:** **Low** (`< 25%`), **Moderate** (`25–50%`), **High** (`≥ 50%`).\n"
+            "- **Confidence:** Decision margin `|PROB − 0.5| × 2 × 100%` (distance from 50%).\n"
+            "- **SHAP drivers:** Exact `shap.TreeExplainer` log-odds attributions on the peak day."
         )
 
-# Full 18-feature model schema table
-st.subheader("18-feature XGBoost schema", anchor=False)
+# Compact 18-feature XGBoost schema table with explicit scroll height & column tooltips
+st.subheader(
+    ":material/table_chart: 18-feature XGBoost schema",
+    anchor=False,
+    help="Exact 18-column input schema and relative feature importances for models/xgboost_wildfire_app.pkl.",
+)
+st.caption("Scroll inside the table below to inspect all 18 model features in exact training order.")
 st.dataframe(
     pd.DataFrame(FEATURE_SCHEMA_ROWS),
     hide_index=True,
     width="stretch",
+    height=360,
     column_config={
         "#": st.column_config.NumberColumn("#", format="%d"),
-        "Feature": st.column_config.TextColumn("Feature"),
-        "Unit / Encoding": st.column_config.TextColumn("Unit / Encoding"),
-        "Importance (%)": st.column_config.NumberColumn("Importance (%)", format="%.2f%%"),
+        "Feature": st.column_config.TextColumn("Feature", help="Exact column name expected by XGBoost."),
+        "Unit / Encoding": st.column_config.TextColumn("Unit / Encoding", help="Required unit or numeric encoding."),
+        "Importance (%)": st.column_config.NumberColumn(
+            "Importance (%)", format="%.2f%%", help="Relative XGBoost gain importance from model training."
+        ),
         "Description": st.column_config.TextColumn("Description"),
     },
     alt="Table of all 18 XGBoost input features, expected units, feature importances, and descriptions",
-)
-
-# Research disclaimer
-st.info(
-    "Predictions are statistical approximations built for research and educational exploration, "
-    "not official emergency fire alerts. Always follow CAL FIRE and local emergency agencies.",
-    title="Research disclaimer",
-    icon=":material/info:",
 )

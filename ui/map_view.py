@@ -82,7 +82,14 @@ def render_dynamic_map(location_results: Sequence[dict[str, Any]]) -> None:
     focus_options = ["All California", *region_names]
 
     with st.container(border=True):
-        st.subheader("California wildfire risk map", anchor=False)
+        st.subheader(
+            ":material/public: California wildfire risk map",
+            anchor=False,
+            help=(
+                "Interactive PyDeck map displaying true-to-scale 25 km FIRMS active-fire "
+                "buffers and 5 km MODIS satellite sampling rings for each monitored area."
+            ),
+        )
 
         # Interactive map toolbar: region focus, forecast horizon, and inline buffer filter
         c_focus, c_horizon, c_layers = st.columns([2.0, 2.0, 1.8], vertical_alignment="bottom")
@@ -98,12 +105,14 @@ def render_dynamic_map(location_results: Sequence[dict[str, Any]]) -> None:
             "Focus region",
             options=focus_options,
             key="map_focus_region",
+            help="Center and zoom the map onto a specific California area or view the entire state.",
         )
         horizon = c_horizon.segmented_control(
             "Forecast horizon",
             options=MAP_HORIZON_OPTIONS,
             default="Peak",
             key="map_day_horizon",
+            help="Switch map colors and tooltips between the 3-day peak risk or Day 1, Day 2, and Day 3.",
         )
         selected_horizon = horizon or "Peak"
 
@@ -114,6 +123,7 @@ def render_dynamic_map(location_results: Sequence[dict[str, Any]]) -> None:
             default=MAP_BUFFER_OPTIONS,
             selection_mode="multi",
             key="map_buffer_layers",
+            help="Show or hide the 25 km FIRMS fire-detection ring and 5 km MODIS satellite ring.",
         )
         active_buffers = set(selected_buffers or [])
         show_firms = "25 km FIRMS" in active_buffers

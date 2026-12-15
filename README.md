@@ -1,15 +1,17 @@
-# California Wildfire 3-Day Forecast (`v0.4.0`)
+# California Wildfire 3-Day Forecast (`v0.5.0`)
 
-A **Streamlit** multipage web application powered by a pre-trained **XGBoost** classifier (`models/xgboost_wildfire_app.pkl`) that estimates 3-day wildfire occurrence probabilities across California Wildland-Urban Interface (WUI) regions using live 10-day meteorological data, MODIS satellite vegetation & land-surface temperature indices, 7-day active fire detections, and per-region **SHAP** feature explanations.
+A **Streamlit** multipage web application powered by a pre-trained **XGBoost** classifier (`models/xgboost_wildfire_app.pkl`) that estimates 3-day wildfire occurrence probabilities across California Wildland-Urban Interface (WUI) regions using live 10-day meteorological data (**Open-Meteo**), **NASA MODIS** satellite vegetation & land-surface temperature indices, **NASA FIRMS** active fire detections, and per-region **SHAP** feature explanations.
 
 ---
 
-## Key Features (`v0.4.0`)
+## Key Features (`v0.5.0`)
 
+- **Sidebar Branding, Icons & Live California Weather Strip:** Custom SVG wordmark (`assets/logo.svg`) via `st.logo()`, Material Symbols icons across navigation and headers, live California local time (`America/Los_Angeles`), and icon-backed weather snapshots on both the overview and every region card.
+- **Contextual Tooltips & Model Confidence:** Native `help=` tooltips across KPIs, map controls, 3-day forecast confidence cards (`|PROB − 0.5| × 2 × 100%`), charts, and table columns.
 - **3-Page `st.navigation` Architecture (`app_pages/`):**
-  - **Live Forecast & Map** (`app_pages/forecast_map.py`) — Top KPI strip, full-width dynamic PyDeck map, and sortable 3-day regional risk summary table.
-  - **Regional Deep-Dive** (`app_pages/regional_deep_dive.py`) — Full-width stacked region cards with side-by-side **10-day probability trend** + **Top risk drivers (SHAP)** charts and an always-visible 10-day environmental features table.
-  - **How It Works & Model Guide** (`app_pages/methodology.py`) — Data pipeline overview, risk bands, decision margin formula, SHAP guide, 18-feature XGBoost schema table, and research disclaimer.
+  - **Live Forecast & Map** (`app_pages/forecast_map.py`) — Live California clock & weather strip, top KPI strip, full-width dynamic PyDeck map, and sortable 3-day regional risk summary table.
+  - **Regional Deep-Dive** (`app_pages/regional_deep_dive.py`) — Full-width stacked region cards with live local time & weather strip, side-by-side **10-day probability trend** + **Top risk drivers (SHAP)** charts, and an always-visible 10-day table with a **Key features (11)** vs **All 18 model features** toggle.
+  - **How It Works & Model Guide** (`app_pages/methodology.py`) — Top yellow research disclaimer, custom SVG live architecture diagram (`assets/architecture.svg`), plain-language Open-Meteo / NASA MODIS / NASA FIRMS descriptions, 4-step live pipeline walkthrough, and 18-feature XGBoost schema table.
 - **Globally Recognizable California Areas + Custom Coordinates:** Loads all 5 California monitoring areas by default (*Los Angeles Area*, *San Francisco Bay Area*, *Napa Valley*, *Santa Barbara Coast*, *Northern California (Redding)*) with sidebar controls to toggle areas or add any custom California `(Latitude, Longitude)` point.
 - **Dynamic Geographic Risk Map:** Multi-layer PyDeck map rendering true meter-scale buffers without pixel-cap shrinking when zoomed in (**25 km** FIRMS active-fire outer ring + **5 km** MODIS inner ring + center anchor pin), plus inline **25 km / 5 km buffer pills**, **Focus region** (`zoom=9.0`), and **Forecast horizon** (`Peak`, `Day 1`, `Day 2`, `Day 3`).
 - **10-Day Timeline (7d History + 3d Forecast):** Fetches `past_days=7` + `forecast_days=3` from Open-Meteo in one request and computes stateless, date-deduplicated rolling features in memory (zero CSV mutation).
@@ -91,4 +93,4 @@ Run the automated unit, hygiene, and `AppTest` suite:
 ## Git & Release Hygiene
 
 - **`main` is protected:** All work is developed on feature/fix branches and merged via Pull Requests.
-- **Release Milestones:** `v0.0.1-xgboost` → `v0.1.0-baseline` → `v0.2.0` → `v0.3.0` → `v0.4.0`.
+- **Release Milestones:** `v0.0.1-xgboost` → `v0.1.0-baseline` → `v0.2.0` → `v0.3.0` → `v0.4.0` → `v0.5.0`.

@@ -11,28 +11,53 @@ environmental features table.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Sequence
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
 
 from services.explain import build_shap_bar_option
-from services.locations import classify_risk
 
-# Columns shown in the 10-day environmental features table
+# Compact 11-column subset shown by default in the 10-day environmental table
 FEATURE_TABLE_COLS = [
-    "DATE",
-    "PERIOD",
-    "PROB_PERCENT",
-    "MAX_TEMP",
-    "MIN_TEMP",
-    "PRECIPITATION",
-    "AVG_WIND_SPEED",
-    "LST_C",
-    "NDVI",
-    "roll_precip_7",
-    "roll_wind_7",
+    "DATE", "PERIOD", "PROB_PERCENT", "MAX_TEMP", "MIN_TEMP",
+    "PRECIPITATION", "AVG_WIND_SPEED", "LST_C", "NDVI", "roll_precip_7", "roll_wind_7",
 ]
+
+# Full 18-feature model input view plus date, period, and predicted probability
+ALL_MODEL_TABLE_COLS = [
+    "DATE", "PERIOD", "PROB_PERCENT", "PRECIPITATION", "MAX_TEMP", "MIN_TEMP",
+    "AVG_WIND_SPEED", "DAY_OF_YEAR", "MONTH", "NDVI", "EVI", "LST_C",
+    "fire_last_7", "TEMP_RANGE", "SEASON", "dryness",
+    "roll_precip_7", "roll_wind_7", "roll_temp_range_7", "roll_ndvi_3", "roll_evi_3",
+]
+
+# Shared column_config with hover tooltips for both compact and full 18-feature views
+FEATURE_COLUMN_CONFIG = {
+    "DATE": st.column_config.TextColumn("Date"),
+    "PERIOD": st.column_config.TextColumn("Period"),
+    "PROB_PERCENT": st.column_config.NumberColumn("Prob (%)", format="%.1f%%", help="XGBoost wildfire probability."),
+    "MAX_TEMP": st.column_config.NumberColumn("Max (°F)", format="%.1f", help="Daily 2 m max air temp (°F)."),
+    "MIN_TEMP": st.column_config.NumberColumn("Min (°F)", format="%.1f", help="Daily 2 m min air temp (°F)."),
+    "PRECIPITATION": st.column_config.NumberColumn("Precip (in)", format="%.2f", help="Daily precipitation sum (in)."),
+    "AVG_WIND_SPEED": st.column_config.NumberColumn("Wind (mph)", format="%.1f", help="Daily 10 m wind speed (mph)."),
+    "DAY_OF_YEAR": st.column_config.NumberColumn("Day of yr", format="%d"),
+    "MONTH": st.column_config.NumberColumn("Month", format="%d"),
+    "NDVI": st.column_config.NumberColumn("NDVI", format="%.3f", help="MODIS 5 km vegetation greenness."),
+    "EVI": st.column_config.NumberColumn("EVI", format="%.3f", help="MODIS 5 km enhanced vegetation index."),
+    "LST_C": st.column_config.NumberColumn("LST (°C)", format="%.1f", help="MODIS 5 km land surface temp (°C)."),
+    "fire_last_7": st.column_config.NumberColumn("7d fires", format="%d", help="FIRMS detections within ~25 km (7d)."),
+    "TEMP_RANGE": st.column_config.NumberColumn("Temp rng (°F)", format="%.1f", help="MAX_TEMP − MIN_TEMP (°F)."),
+    "SEASON": st.column_config.NumberColumn("Season", format="%d", help="0: Winter, 1: Spring, 2: Summer, 3: Fall."),
+    "dryness": st.column_config.NumberColumn("Dryness", format="%.2f", help="(MAX_TEMP − PRECIP) / (PRECIP + 1)."),
+    "roll_precip_7": st.column_config.NumberColumn("7d precip (in)", format="%.2f", help="7-day rolling mean precip."),
+    "roll_wind_7": st.column_config.NumberColumn("7d wind (mph)", format="%.1f", help="7-day rolling mean wind."),
+    "roll_temp_range_7": st.column_config.NumberColumn("7d rng (°F)", format="%.1f", help="7-day rolling temp range."),
+    "roll_ndvi_3": st.column_config.NumberColumn("3d NDVI", format="%.3f", help="3-day rolling mean NDVI."),
+    "roll_evi_3": st.column_config.NumberColumn("3d EVI", format="%.3f", help="3-day rolling mean EVI."),
+}
 
 
 # Convert a 0–1 probability or margin into a rounded percentage
@@ -55,11 +80,12 @@ def render_kpi_strip(location_results: Sequence[dict[str, Any]]) -> None:
 
     with st.container(horizontal=True):
         st.metric(
-            "Monitored regions",
+            "Monitored areas",
             f"{len(location_results)}",
             "California WUI points",
             delta_color="off",
             border=True,
+            help="Total active California monitoring areas (selected sidebar presets plus any custom point).",
         )
         st.metric(
             "Highest 3-day peak risk",
@@ -67,13 +93,15 @@ def render_kpi_strip(location_results: Sequence[dict[str, Any]]) -> None:
             f"{highest_result['risk']['level']} · {highest_result['location'].name}",
             delta_color="off",
             border=True,
+            help="Maximum XGBoost wildfire probability predicted across all monitored areas over the next 3 days.",
         )
         st.metric(
             "7-day active fire detections",
             f"{total_fires}",
-            "Within ~25 km of selected regions",
+            "Within ~25 km of selected areas",
             delta_color="off",
             border=True,
+            help="Sum of NASA FIRMS thermal fire detections within ~25 km of each monitored area over the past 7 days.",
         )
 
 
@@ -114,7 +142,11 @@ def render_summary_table(location_results: Sequence[dict[str, Any]]) -> None:
         )
 
     summary_df = pd.DataFrame(rows).sort_values("Peak 3d (%)", ascending=False)
-    st.subheader("3-day regional risk summary", anchor=False)
+    st.subheader(
+        ":material/table_chart: 3-day regional risk summary",
+        anchor=False,
+        help="Sortable 3-day wildfire probability, active fire count, and MODIS satellite summary per area.",
+    )
     st.dataframe(
         summary_df,
         hide_index=True,
@@ -122,14 +154,22 @@ def render_summary_table(location_results: Sequence[dict[str, Any]]) -> None:
         column_config={
             "Area": st.column_config.TextColumn("Area"),
             "Region": st.column_config.TextColumn("Region"),
-            "Risk": st.column_config.TextColumn("Risk"),
-            "Peak 3d (%)": st.column_config.NumberColumn("Peak 3d (%)", format="%.1f%%"),
+            "Risk": st.column_config.TextColumn("Risk", help="Low (<25%), Moderate (25–50%), High (≥50%)."),
+            "Peak 3d (%)": st.column_config.NumberColumn(
+                "Peak 3d (%)", format="%.1f%%", help="Highest predicted wildfire probability across Days 1–3."
+            ),
             "Day 1 (%)": st.column_config.NumberColumn("Day 1 (%)", format="%.1f%%"),
             "Day 2 (%)": st.column_config.NumberColumn("Day 2 (%)", format="%.1f%%"),
             "Day 3 (%)": st.column_config.NumberColumn("Day 3 (%)", format="%.1f%%"),
-            "7d Fires (25 km)": st.column_config.NumberColumn("7d fires (25 km)", format="%d"),
-            "LST (°C)": st.column_config.NumberColumn("LST (°C)", format="%.1f"),
-            "NDVI": st.column_config.NumberColumn("NDVI", format="%.3f"),
+            "7d Fires (25 km)": st.column_config.NumberColumn(
+                "7d fires (25 km)", format="%d", help="NASA FIRMS detections within ~25 km over the past 7 days."
+            ),
+            "LST (°C)": st.column_config.NumberColumn(
+                "LST (°C)", format="%.1f", help="MODIS 5 km daytime land surface temperature in Celsius."
+            ),
+            "NDVI": st.column_config.NumberColumn(
+                "NDVI", format="%.3f", help="MODIS 5 km Normalized Difference Vegetation Index (-0.2 to 1.0)."
+            ),
         },
         alt="Compact 3-day wildfire probability and MODIS summary table across monitored California areas",
     )
@@ -147,25 +187,39 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
     with st.container(border=True):
         # Card header with region name and color+text risk badge
         with st.container(horizontal=True, vertical_alignment="center"):
-            st.subheader(loc.name, anchor=False)
+            st.subheader(f":material/location_on: {loc.name}", anchor=False)
             st.badge(f"{risk['level']} risk", color=risk["badge_color"])
 
-        st.caption(
-            f"{loc.region} ({loc.lat:.2f}°N, {loc.lon:.2f}°E) · "
-            f"7-day active fires: {fire_info['count']} ({fire_info['source']})"
-        )
+        # Boxwise live California time + today's weather & satellite snapshot
+        ca_now = datetime.now(ZoneInfo("America/Los_Angeles"))
+        today_row = forecast_df.iloc[0] if not forecast_df.empty else ts_df.iloc[-1]
+        st.caption(f"{loc.region} ({loc.lat:.2f}°N, {loc.lon:.2f}°E) · Source: {fire_info['source']}")
+        snap_items = [
+            (":material/schedule: Local time", ca_now.strftime("%I:%M %p %Z"), ca_now.strftime("%a, %b %d")),
+            (":material/thermostat: Temp", f"{today_row['MAX_TEMP']:.0f}° / {today_row['MIN_TEMP']:.0f}°F", "High / Low"),
+            (":material/air: Wind", f"{today_row['AVG_WIND_SPEED']:.1f} mph", "10 m wind"),
+            (":material/water_drop: Precip", f"{today_row['PRECIPITATION']:.2f} in", "Daily sum"),
+            (":material/wb_sunny: MODIS LST", f"{today_row['LST_C']:.1f}°C", f"NDVI {today_row['NDVI']:.2f}"),
+            (":material/local_fire_department: 7d fires", f"{fire_info['count']}", "Within 25 km"),
+        ]
+        for i, (col, (lbl, val, sub)) in enumerate(zip(st.columns(6, gap="small"), snap_items)):
+            with col, st.container(border=True, height="stretch", key=f"wx_box_r{idx}_{i}"):
+                st.markdown(f":small[{lbl}]  \n**{val}**  \n:small[{sub}]")
 
-        # 3-day daily probability and decision-margin metric row
+        # 3-day daily probability and model confidence metric row
         day_cols = st.columns(len(forecast_df))
         for d_idx, (_, frow) in enumerate(forecast_df.iterrows()):
-            day_risk = classify_risk(float(frow["PROB"]))
             with day_cols[d_idx]:
                 st.metric(
-                    label=str(frow["DATE"]),
+                    label=f":material/calendar_today: {frow['DATE']}",
                     value=f"{frow['PROB_PERCENT']:.1f}%",
-                    delta=f"{day_risk['level']} · Margin {frow['MARGIN_PERCENT']:.1f}%",
+                    delta=f"{frow['MARGIN_PERCENT']:.1f}% confidence",
                     delta_color="off",
                     border=True,
+                    help=(
+                        "XGBoost wildfire probability (0–100%). Confidence is the decision margin "
+                        "|PROB − 0.5| × 2 × 100%, showing how far this prediction sits from the 50% boundary."
+                    ),
                 )
 
         # Side-by-side 2-column charts: 10-day probability trend + SHAP drivers
@@ -182,7 +236,10 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
 
         trend_col, shap_col = st.columns(2, gap="medium")
         with trend_col:
-            st.markdown("**10-day wildfire probability trend (7d history + 3d forecast)**")
+            st.markdown(
+                "**:material/show_chart: 10-day wildfire probability trend (7d history + 3d forecast)**",
+                help="Daily XGBoost wildfire probability across the past 7 historical days and next 3 forecast days.",
+            )
             st.echarts_chart(
                 {
                     "tooltip": {"trigger": "axis"},
@@ -231,7 +288,10 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
             )
 
         with shap_col:
-            st.markdown(f"**Top risk drivers ({result['peak_date']})**")
+            st.markdown(
+                f"**:material/bar_chart: Top risk drivers ({result['peak_date']})**",
+                help="Exact SHAP TreeExplainer log-odds contributions for the peak forecast day (red increases risk, blue reduces risk).",
+            )
             st.echarts_chart(
                 shap_option,
                 height=chart_height,
@@ -242,24 +302,32 @@ def render_region_card(result: dict[str, Any], idx: int) -> None:
                 ),
             )
 
-        # Always-visible 10-day environmental features table directly below charts
-        st.markdown("**10-day environmental features**")
+        # Compact 3-day forecast table by default with toggles for 10 days & all 18 features
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.markdown(
+                "**:material/table_chart: Environmental features**",
+                help="Shows the 3 forecast days by default. Toggle to expand all 10 days or all 18 XGBoost features.",
+            )
+            row_mode = st.segmented_control(
+                "Table rows",
+                options=["3d forecast", "All 10 days"],
+                default="3d forecast",
+                key=f"feat_rows_{idx}_{loc.name}",
+                label_visibility="collapsed",
+            )
+            col_mode = st.segmented_control(
+                "Feature columns",
+                options=["Key features", "All 18 model features"],
+                default="Key features",
+                key=f"feat_cols_{idx}_{loc.name}",
+                label_visibility="collapsed",
+            )
+        selected_cols = ALL_MODEL_TABLE_COLS if col_mode == "All 18 model features" else FEATURE_TABLE_COLS
+        table_df = ts_df if row_mode == "All 10 days" else ts_df[ts_df["PERIOD"] == "Forecast"]
         st.dataframe(
-            ts_df[FEATURE_TABLE_COLS],
+            table_df[selected_cols],
             hide_index=True,
             width="stretch",
-            column_config={
-                "DATE": st.column_config.TextColumn("Date"),
-                "PERIOD": st.column_config.TextColumn("Period"),
-                "PROB_PERCENT": st.column_config.NumberColumn("Prob (%)", format="%.1f%%"),
-                "MAX_TEMP": st.column_config.NumberColumn("Max (°F)", format="%.1f"),
-                "MIN_TEMP": st.column_config.NumberColumn("Min (°F)", format="%.1f"),
-                "PRECIPITATION": st.column_config.NumberColumn("Precip (in)", format="%.2f"),
-                "AVG_WIND_SPEED": st.column_config.NumberColumn("Wind (mph)", format="%.1f"),
-                "LST_C": st.column_config.NumberColumn("LST (°C)", format="%.1f"),
-                "NDVI": st.column_config.NumberColumn("NDVI", format="%.3f"),
-                "roll_precip_7": st.column_config.NumberColumn("7d precip (in)", format="%.2f"),
-                "roll_wind_7": st.column_config.NumberColumn("7d wind (mph)", format="%.1f"),
-            },
-            alt=f"10-day historical and forecast weather and MODIS features for {loc.name}",
+            column_config=FEATURE_COLUMN_CONFIG,
+            alt=f"Historical and forecast weather and MODIS features for {loc.name}",
         )
