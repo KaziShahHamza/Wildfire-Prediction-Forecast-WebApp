@@ -35,13 +35,13 @@ Multi-source historical datasets spanning **2002–2021** across California (met
 ## Screenshots
 
 ### Live Forecast & Map
-<img src="assets/screenshots/live-forecast-map.png" alt="Live Forecast & Map" width="720" />
+<img src="assets/screenshots/live-forecast-map.png" alt="Live Forecast & Map" width="100%" />
 
 ### Regional Deep-Dive
-<img src="assets/screenshots/regional-deep-dive.png" alt="Regional Deep-Dive" width="720" />
+<img src="assets/screenshots/regional-deep-dive.png" alt="Regional Deep-Dive" width="100%" />
 
 ### How It Works & Model Guide
-<img src="assets/screenshots/how-it-works-guide.png" alt="How It Works & Model Guide" width="720" />
+<img src="assets/screenshots/how-it-works-guide.png" alt="How It Works & Model Guide" width="100%" />
 
 ---
 
