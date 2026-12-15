@@ -9,6 +9,9 @@ the 18-feature XGBoost schema table, and research disclaimer.
 
 from __future__ import annotations
 
+import base64
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -47,18 +50,137 @@ st.warning(
     icon=":material/warning:",
 )
 
-# End-to-end architecture SVG diagram
+# Clickable architecture SVG that opens a zoomable fullscreen modal (no extra buttons)
 st.subheader(":material/account_tree: Live prediction architecture", anchor=False)
-with st.container(border=True):
-    st.image(
-        "assets/architecture.svg",
-        width="stretch",
-        alt=(
-            "End-to-end architecture diagram showing Open-Meteo, NASA MODIS satellite, "
-            "and NASA FIRMS satellite feeding live unit conversion and 18-feature engineering "
-            "into the XGBoost classifier and SHAP TreeExplainer dashboard outputs"
-        ),
-    )
+_arch_b64 = base64.b64encode(
+    (Path(__file__).resolve().parent.parent / "assets" / "architecture.svg").read_bytes()
+).decode("ascii")
+st.html(
+    f"""
+    <style>
+    .arch-thumb-wrap {{
+      border: 1px solid rgba(128, 128, 128, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: zoom-in;
+      transition: transform 180ms ease, box-shadow 180ms ease;
+    }}
+    .arch-thumb-wrap:hover {{
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(180, 83, 9, 0.12);
+    }}
+    .arch-thumb-wrap img {{
+      width: 100%;
+      display: block;
+      border-radius: 8px;
+    }}
+    .arch-modal {{
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(4px);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }}
+    .arch-modal.open {{ display: flex; }}
+    .arch-toolbar {{
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: #1f2937;
+      padding: 6px 10px;
+      border-radius: 999px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }}
+    .arch-toolbar button {{
+      background: #374151;
+      color: #f9fafb;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }}
+    .arch-toolbar button:hover {{ background: #ea580c; }}
+    .arch-viewport {{
+      width: 92vw;
+      max-width: 1200px;
+      height: 78vh;
+      overflow: auto;
+      border-radius: 12px;
+      background: #faf8f5;
+      padding: 16px;
+      cursor: grab;
+      user-select: none;
+    }}
+    .arch-viewport.dragging {{ cursor: grabbing; }}
+    .arch-viewport img {{
+      width: 100%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+      transition: width 140ms ease;
+    }}
+    </style>
+    <div class="arch-thumb-wrap" id="archThumb" title="Click to open zoomable diagram">
+      <img src="data:image/svg+xml;base64,{_arch_b64}" alt="End-to-end California wildfire live prediction architecture diagram" />
+    </div>
+    <div class="arch-modal" id="archModal">
+      <div class="arch-toolbar">
+        <button id="archZoomOut">− Zoom out</button>
+        <button id="archReset">100%</button>
+        <button id="archZoomIn">+ Zoom in</button>
+        <button id="archClose">✕ Close</button>
+      </div>
+      <div class="arch-viewport" id="archViewport">
+        <img id="archModalImg" src="data:image/svg+xml;base64,{_arch_b64}" alt="Full-size zoomable California wildfire live prediction architecture diagram" />
+      </div>
+    </div>
+    <script>
+      (() => {{
+        const thumb = document.getElementById('archThumb');
+        const modal = document.getElementById('archModal');
+        const vp = document.getElementById('archViewport');
+        const img = document.getElementById('archModalImg');
+        const resetBtn = document.getElementById('archReset');
+        let scale = 1, dragging = false, sx = 0, sy = 0, sl = 0, st = 0;
+        const apply = () => {{
+          img.style.width = `${{Math.round(scale * 100)}}%`;
+          resetBtn.textContent = `${{Math.round(scale * 100)}}%`;
+        }};
+        thumb.onclick = () => {{ scale = 1; apply(); modal.classList.add('open'); }};
+        document.getElementById('archZoomIn').onclick = (e) => {{ e.stopPropagation(); scale = Math.min(3, scale + 0.25); apply(); }};
+        document.getElementById('archZoomOut').onclick = (e) => {{ e.stopPropagation(); scale = Math.max(0.5, scale - 0.25); apply(); }};
+        resetBtn.onclick = (e) => {{ e.stopPropagation(); scale = 1; vp.scrollTo(0, 0); apply(); }};
+        document.getElementById('archClose').onclick = () => modal.classList.remove('open');
+        modal.onclick = (e) => {{ if (e.target === modal) modal.classList.remove('open'); }};
+        vp.addEventListener('wheel', (e) => {{
+          e.preventDefault();
+          scale = Math.min(3, Math.max(0.5, scale + (e.deltaY < 0 ? 0.15 : -0.15)));
+          apply();
+        }}, {{ passive: false }});
+        vp.addEventListener('mousedown', (e) => {{
+          dragging = true; vp.classList.add('dragging');
+          sx = e.pageX - vp.offsetLeft; sy = e.pageY - vp.offsetTop;
+          sl = vp.scrollLeft; st = vp.scrollTop;
+        }});
+        window.addEventListener('mouseup', () => {{ dragging = false; vp.classList.remove('dragging'); }});
+        vp.addEventListener('mousemove', (e) => {{
+          if (!dragging) return;
+          vp.scrollLeft = sl - (e.pageX - vp.offsetLeft - sx);
+          vp.scrollTop = st - (e.pageY - vp.offsetTop - sy);
+        }});
+        document.addEventListener('keydown', (e) => {{ if (e.key === 'Escape') modal.classList.remove('open'); }});
+      }})();
+    </script>
+    """,
+    unsafe_allow_javascript=True,
+)
 
 # Plain-language explanation of each live satellite and weather data source
 st.subheader(":material/satellite_alt: Data sources explained", anchor=False)

@@ -21,6 +21,19 @@ A **Streamlit** multipage web application powered by a pre-trained **XGBoost** c
 
 ---
 
+## Screenshots
+
+### Live Forecast & Map
+<img src="assets/screenshots/live-forecast-map.png" alt="Live Forecast & Map" width="720" />
+
+### Regional Deep-Dive
+<img src="assets/screenshots/regional-deep-dive.png" alt="Regional Deep-Dive" width="720" />
+
+### How It Works & Model Guide
+<img src="assets/screenshots/how-it-works-guide.png" alt="How It Works & Model Guide" width="720" />
+
+---
+
 ## Architecture & Data Sources
 
 | Layer | File | Source / Purpose |

@@ -12,6 +12,7 @@ from __future__ import annotations
 import streamlit as st
 
 from services.scoring import score_single_location
+from ui.loading import wildfire_loader
 from ui.region_card import render_region_card
 
 # Page header and concise overview caption
@@ -30,8 +31,8 @@ if not active_locations:
     )
     st.stop()
 
-# Stream each area card progressively inside its own layout-first skeleton slot
+# Stream each area card progressively with an animated wildfire flame loader
 for idx, loc in enumerate(active_locations):
-    with st.skeleton(height=420):
+    with wildfire_loader(f"Loading live weather & satellite feeds for {loc.name}..."):
         result = score_single_location(loc)
-        render_region_card(result, idx=idx)
+    render_region_card(result, idx=idx)
