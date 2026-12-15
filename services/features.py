@@ -1,4 +1,12 @@
-"""California Wildfire Forecast — stateless feature engineering pipeline."""
+"""
+California Wildfire Forecast — stateless 18-feature engineering pipeline.
+
+Transforms chronological Open-Meteo weather records, MODIS satellite indices,
+and 7-day FIRMS fire counts into a sorted, date-deduplicated DataFrame in
+memory (no CSV side effects). Enforces all unit invariants required by
+`models/xgboost_wildfire_app.pkl`, including °F→°C conversion when MODIS
+land surface temperature (`LST_C`) is cloud-masked.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +15,7 @@ from typing import Any, Mapping, Sequence
 import pandas as pd
 
 
+# Map calendar month (1–12) to model season index (0=Winter .. 3=Fall)
 def get_season(month: int) -> int:
     """Map calendar month (1–12) to model season encoding (0–3)."""
     if month in (12, 1, 2):
@@ -18,11 +27,13 @@ def get_season(month: int) -> int:
     return 3  # Fall
 
 
+# Convert Fahrenheit air temperature to Celsius (used for LST_C fallback)
 def fahrenheit_to_celsius(temp_f: float) -> float:
     """Convert temperature from Fahrenheit to Celsius."""
     return (float(temp_f) - 32.0) * (5.0 / 9.0)
 
 
+# Pure, stateless pipeline producing all 18 model features across the 10-day series
 def build_feature_timeseries(
     weather_days: Sequence[Mapping[str, Any]],
     modis: Mapping[str, float | None],
@@ -39,7 +50,7 @@ def build_feature_timeseries(
 
     df = pd.DataFrame([dict(day) for day in weather_days])
 
-    # Ensure chronological order and zero duplicate dates
+    # Sort chronologically and drop duplicate dates to prevent rolling corruption
     df = (
         df.sort_values("DATE", kind="mergesort")
         .drop_duplicates(subset=["DATE"], keep="last")
@@ -49,7 +60,7 @@ def build_feature_timeseries(
     if "PERIOD" not in df.columns:
         df["PERIOD"] = "Forecast"
 
-    # Attach MODIS satellite indices and 7-day fire activity
+    # Attach MODIS vegetation/thermal indices and 7-day active fire count
     ndvi_val = modis.get("NDVI")
     evi_val = modis.get("EVI")
     lst_val = modis.get("LST_C")
@@ -58,19 +69,21 @@ def build_feature_timeseries(
     df["EVI"] = float(evi_val) if evi_val is not None and not pd.isna(evi_val) else 0.0
     df["fire_last_7"] = int(fire_last_7)
 
-    # Derived daily features (strictly preserving model unit invariants)
+    # Derived daily features preserving exact model units (°F, inches, °C)
     df["TEMP_RANGE"] = df["MAX_TEMP"] - df["MIN_TEMP"]
     df["SEASON"] = df["MONTH"].astype(int).map(get_season)
 
+    # LST_C MUST remain Celsius; convert average air temp (°F) when MODIS is masked
     if lst_val is not None and not pd.isna(lst_val):
         df["LST_C"] = float(lst_val)
     else:
         avg_temp_f = (df["MAX_TEMP"] + df["MIN_TEMP"]) / 2.0
         df["LST_C"] = ((avg_temp_f - 32.0) * (5.0 / 9.0)).round(2)
 
+    # Composite dryness index combining max air temp (°F) and precipitation (in)
     df["dryness"] = (df["MAX_TEMP"] - df["PRECIPITATION"]) / (df["PRECIPITATION"] + 1.0)
 
-    # Chronological rolling features
+    # Chronological 7-day meteorological and 3-day vegetation rolling means
     df["roll_precip_7"] = df["PRECIPITATION"].rolling(7, min_periods=1).mean()
     df["roll_wind_7"] = df["AVG_WIND_SPEED"].rolling(7, min_periods=1).mean()
     df["roll_temp_range_7"] = df["TEMP_RANGE"].rolling(7, min_periods=1).mean()
@@ -83,6 +96,7 @@ def build_feature_timeseries(
     return df
 
 
+# Backwards-compatible stateless wrapper around build_feature_timeseries
 def update_history(row: dict[str, Any], city: str = "city") -> pd.DataFrame:
     """Backwards-compatible stateless wrapper around ``build_feature_timeseries``."""
     _ = city

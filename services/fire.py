@@ -1,4 +1,12 @@
-"""California Wildfire Forecast — active fire detections (GEE FIRMS + optional NASA API)."""
+"""
+California Wildfire Forecast — 7-day active fire detection service.
+
+Computes `fire_last_7` (the dominant 51.57%-importance feature in the bundled
+XGBoost model) by counting active fire detections within ~25 km (`0.25°`)
+over the past 7 days. Queries Google Earth Engine's `FIRMS` (`T21`) collection
+by default (zero extra API keys), with optional NASA FIRMS VIIRS REST API
+override when `FIRMS_MAP_KEY` is configured.
+"""
 
 from __future__ import annotations
 
@@ -15,11 +23,10 @@ import streamlit as st
 from services.modis import init_earth_engine
 
 
+# Read optional NASA FIRMS REST API key from Streamlit secrets or environment
 def _get_firms_map_key() -> str:
     """Read optional NASA FIRMS MAP_KEY from Streamlit secrets or environment."""
     try:
-        import streamlit as st
-
         if "FIRMS_MAP_KEY" in st.secrets:
             val = str(st.secrets["FIRMS_MAP_KEY"]).strip()
             if val:
@@ -29,6 +36,7 @@ def _get_firms_map_key() -> str:
     return os.getenv("FIRMS_MAP_KEY", "").strip()
 
 
+# Optional NASA FIRMS VIIRS bounding-box CSV endpoint (used when MAP_KEY is set)
 def _fetch_nasa_firms_api(
     lat: float,
     lon: float,
@@ -55,13 +63,16 @@ def _fetch_nasa_firms_api(
     return int(len(df))
 
 
+# Default zero-key fire detector using Google Earth Engine's FIRMS T21 band
 def _fetch_gee_firms(lat: float, lon: float, radius_deg: float) -> int:
     """Query Google Earth Engine FIRMS ImageCollection (T21) over the past 7 days."""
     init_earth_engine()
 
+    # 8-day UTC window guarantees 7 full calendar days of daily FIRMS imagery
     end_dt = datetime.now(timezone.utc) + timedelta(days=1)
     start_dt = end_dt - timedelta(days=8)
 
+    # Bounding box approximating ~25 km radius around (lat, lon)
     bbox = ee.Geometry.Rectangle(
         [lon - radius_deg, lat - radius_deg, lon + radius_deg, lat + radius_deg]
     )
@@ -73,7 +84,7 @@ def _fetch_gee_firms(lat: float, lon: float, radius_deg: float) -> int:
         .filterDate(start_dt.strftime("%Y-%m-%d"), end_dt.strftime("%Y-%m-%d"))
     )
 
-    # count() counts valid (fire-detected) observations per 1 km pixel over the 7-day window
+    # count() tallies valid (fire-detected) observations per 1 km pixel over 7 days
     fire_pixel_days = col.count()
     reduced = fire_pixel_days.reduceRegion(
         reducer=ee.Reducer.sum(),
@@ -88,6 +99,7 @@ def _fetch_gee_firms(lat: float, lon: float, radius_deg: float) -> int:
     return int(round(float(val))) if val is not None else 0
 
 
+# Cached 7-day fire activity fetcher returning count + data source metadata
 @st.cache_data(ttl=1800, max_entries=128, show_spinner=False)
 def fetch_fire_activity(
     lat: float,
@@ -105,7 +117,7 @@ def fetch_fire_activity(
                 "status": "ok",
             }
         except Exception:
-            # Fall through to GEE FIRMS if REST API fails
+            # Fall through to GEE FIRMS if NASA REST API fails
             pass
 
     try:
@@ -123,6 +135,7 @@ def fetch_fire_activity(
         }
 
 
+# Backwards-compatible integer wrapper for `fire_last_7`
 def fetch_fire_last_7(
     lat: float,
     lon: float,

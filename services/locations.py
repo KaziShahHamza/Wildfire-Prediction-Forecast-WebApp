@@ -1,4 +1,10 @@
-"""California Wildfire Forecast — WUI location presets, risk bands, and map builder."""
+"""
+California Wildfire Forecast — WUI location presets, risk bands, and map builder.
+
+Defines the five curated California Wildland-Urban Interface (WUI) monitoring
+presets, California geographic bounding box constraints, risk-band
+classification (`Low`, `Moderate`, `High`), and PyDeck map-deck construction.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +15,7 @@ import pandas as pd
 import pydeck as pdk
 
 
+# Immutable metadata record for a California monitoring point
 @dataclass(frozen=True)
 class Location:
     """Named California geographic monitoring point."""
@@ -20,6 +27,7 @@ class Location:
     description: str
 
 
+# Curated California WUI presets with representative wildland vegetation cover
 CALIFORNIA_WUI_PRESETS: dict[str, Location] = {
     "LA Foothills / Angeles NF": Location(
         name="LA Foothills / Angeles NF",
@@ -58,15 +66,18 @@ CALIFORNIA_WUI_PRESETS: dict[str, Location] = {
     ),
 }
 
+# Default presets selected on initial page load
 DEFAULT_PRESET_NAMES: list[str] = [
     "LA Foothills / Angeles NF",
     "Napa / Sonoma Foothills",
 ]
 
+# Valid California latitude/longitude bounds for custom coordinate inputs
 CA_LAT_BOUNDS = (32.5, 42.1)
 CA_LON_BOUNDS = (-124.5, -114.0)
 
 
+# Classify a 0–1 wildfire probability into risk label, badge color, and map RGBA
 def classify_risk(prob: float) -> dict[str, Any]:
     """Classify wildfire probability (0–1) into a risk band, badge color, and map RGBA."""
     if prob < 0.25:
@@ -88,6 +99,7 @@ def classify_risk(prob: float) -> dict[str, Any]:
     }
 
 
+# Build the PyDeck scatterplot overview deck for selected monitoring points
 def build_risk_map_deck(map_df: pd.DataFrame) -> pdk.Deck:
     """Build an interactive PyDeck scatterplot map of California monitoring points."""
     center_lat = float(map_df["lat"].mean()) if not map_df.empty else 37.2
