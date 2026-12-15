@@ -47,6 +47,23 @@ st.caption(
     "MODIS satellite vegetation & land surface temperature, and 7-day FIRMS active fires."
 )
 
+with st.expander("How probability, decision margin, and SHAP work", icon=":material/help:"):
+    st.markdown(
+        """
+This dashboard scores an 18-feature **XGBoost** classifier across a 10-day daily timeline
+(7 historical days + 3 forecast days) for each selected California location:
+
+- **Probability (`PROB`)**: Model-estimated likelihood of wildfire occurrence (`0–100%`).
+- **Decision margin**: `|PROB − 0.5| × 2 × 100%` — measures how far the prediction lies from the
+  50% decision boundary (higher near very low or very high probabilities, lower near 50%).
+- **Risk bands**: **Low** (`< 25%`), **Moderate** (`25–50%`), **High** (`≥ 50%`).
+- **SHAP drivers**: Exact `TreeExplainer` log-odds attributions showing which weather,
+  vegetation, and recent-fire features push risk up or down for the peak forecast day.
+
+*Predictions are statistical approximations for research and situational awareness, not official fire alerts.*
+        """
+    )
+
 # -------------------------
 # Location selector & custom coordinate form
 # -------------------------
@@ -175,6 +192,34 @@ with st.spinner("Fetching weather, MODIS satellite indices, and FIRMS active fir
         )
 
 # -------------------------
+# Top KPI summary strip
+# -------------------------
+highest_result = max(location_results, key=lambda r: r["peak_prob"])
+total_fires = sum(int(r["fire_info"]["count"]) for r in location_results)
+with st.container(horizontal=True):
+    st.metric(
+        "Monitored regions",
+        f"{len(location_results)}",
+        "California WUI points",
+        delta_color="off",
+        border=True,
+    )
+    st.metric(
+        "Highest 3-day peak risk",
+        f"{fmt_pct(highest_result['peak_prob'], 1):.1f}%",
+        f"{highest_result['risk']['level']} · {highest_result['location'].name}",
+        delta_color="off",
+        border=True,
+    )
+    st.metric(
+        "7-day active fire detections",
+        f"{total_fires}",
+        "Within ~25 km of selected regions",
+        delta_color="off",
+        border=True,
+    )
+
+# -------------------------
 # California overview risk map
 # -------------------------
 with st.container(border=True):
@@ -182,12 +227,12 @@ with st.container(border=True):
     map_df = pd.DataFrame(map_rows)
     st.pydeck_chart(
         build_risk_map_deck(map_df),
-        height=360,
+        height=340,
         alt="Interactive map of selected California WUI monitoring locations colored by peak 3-day wildfire risk",
     )
 
 # -------------------------
-# Per-region forecast cards & 10-day timeline
+# Per-region forecast cards, 10-day timeline & SHAP drivers
 # -------------------------
 cols = st.columns(min(len(location_results), 2))
 
@@ -224,25 +269,37 @@ for idx, result in enumerate(location_results):
                         border=True,
                     )
 
-            # 10-day probability trend chart (ECharts)
+            # 10-day probability trend chart (ECharts: 7 historical + 3 forecast)
             chart_df = ts_df[["DATE", "PERIOD", "PROB_PERCENT"]].copy()
             forecast_start_date = (
-                str(forecast_df.iloc[0]["DATE"]) if not forecast_df.empty else str(chart_df.iloc[-1]["DATE"])
+                str(forecast_df.iloc[0]["DATE"])
+                if not forecast_df.empty
+                else str(chart_df.iloc[-1]["DATE"])
             )
             forecast_end_date = str(chart_df.iloc[-1]["DATE"])
 
+            st.markdown("**10-day wildfire probability trend (7d history + 3d forecast)**")
             st.echarts_chart(
                 {
                     "tooltip": {"trigger": "axis"},
+                    "grid": {"left": "4%", "right": "4%", "top": 28, "bottom": 28, "containLabel": True},
                     "dataset": {"source": chart_df},
                     "xAxis": {"type": "category"},
-                    "yAxis": {"type": "value", "min": 0, "max": 100, "name": "Probability (%)"},
+                    "yAxis": {"type": "value", "min": 0, "max": 100, "name": "Prob (%)"},
                     "series": [
                         {
                             "type": "line",
                             "name": "Wildfire probability (%)",
                             "smooth": False,
                             "encode": {"x": "DATE", "y": "PROB_PERCENT"},
+                            "markLine": {
+                                "silent": True,
+                                "symbol": "none",
+                                "data": [
+                                    {"yAxis": 25, "name": "Moderate (25%)"},
+                                    {"yAxis": 50, "name": "High (50%)"},
+                                ],
+                            },
                             "markArea": {
                                 "data": [
                                     [
@@ -255,9 +312,12 @@ for idx, result in enumerate(location_results):
                         }
                     ],
                 },
-                height=260,
+                height=250,
                 key=f"trend_{idx}_{loc.name}",
-                alt=f"10-day wildfire probability trend for {loc.name} showing 7 historical days and 3 forecast days",
+                alt=(
+                    f"10-day wildfire probability trend for {loc.name} from "
+                    f"{chart_df.iloc[0]['DATE']} to {forecast_end_date} with 3-day forecast window highlighted"
+                ),
             )
 
             # Per-region SHAP feature driver breakdown
@@ -275,7 +335,7 @@ for idx, result in enumerate(location_results):
                 ),
             )
 
-            # Compact feature summary table
+            # Compact 10-day feature summary table
             display_cols = [
                 "DATE",
                 "PERIOD",
