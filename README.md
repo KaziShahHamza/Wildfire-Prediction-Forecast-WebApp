@@ -1,5 +1,6 @@
 # California Wildfire 3-Day Forecast (`v0.5.1`)
 
+> **Live App:** [https://wildfire-prediction-forecast-webapp.streamlit.app](https://wildfire-prediction-forecast-webapp.streamlit.app)  
 > **Final-Year University Thesis Project:** This repository houses both our **B.Sc. Final-Year Thesis** (*"Machine Learning Approaches for Wildfire Prediction Using Weather and Seasonal Data"*, Shanto-Mariam University of Creative Technology, Feb 2026) and its **live Streamlit decision-support web application**.
 
 Multi-source historical datasets spanning **2002–2021** across California (meteorological records, **NASA MODIS** satellite vegetation & land-surface temperature indices, and **NASA FIRMS** active fire detections) were collected, merged by date, and used to benchmark **8 machine learning classifiers**. **XGBoost** achieved the highest **ROC-AUC (`0.981`)**, **Average Precision (`0.971`)**, and **Recall (`1.000`)** with the lowest **Log Loss (`0.284`)**, and was selected for live deployment (`models/xgboost_wildfire_app.pkl`) with real-time **Open-Meteo**, **NASA MODIS**, **NASA FIRMS**, and **SHAP** explainability.
